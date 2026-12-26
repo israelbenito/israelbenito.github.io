@@ -1,0 +1,3038 @@
+/* =========================================================
+   PÁGINA DE PROYECTO
+   Una sola hoja para las cuatro. Los tokens y los revelados
+   los pone base.css; aquí solo lo que es de esta página.
+
+   El fondo y el texto los sobrescribe el JS desde la paleta
+   de la ficha: `--fondo`, `--texto` y `--acento` ya estaban
+   declarados en base.css esperando justo a esto.
+
+   ---- La puesta en escena (27 ago 2026) ------------------
+   Esta hoja se rehízo entera. La página tenía el esqueleto
+   correcto —portada, ficha, galería, pases, siguiente— y los
+   revelados disparaban, pero TODOS ERAN EL MISMO REVELADO Y
+   TODO MEDÍA LO MISMO: los tres rótulos de capítulo eran
+   etiquetas de 11 px iguales que un pie de foto, la obra
+   vivía en una columna de 1180 px con medio monitor de negro
+   a los lados, y los dos assets del visor —que es la sección
+   que justifica que esta página exista— compartían fila en
+   dos cuadros de 300 px.
+
+   El arreglo no es "más animación": es JERARQUÍA. La página
+   pasa a ser una secuencia de actos, y cada acto ocupa lo que
+   pesa. Lo espectacular sale del tamaño y del ritmo, no de la
+   cantidad de efectos — la sección 5 del brief sigue
+   prohibiendo rebotes y entradas elásticas, y el scroll sigue
+   libre y sin enganchar.
+   ========================================================= */
+
+/* ---- Lenis ----------------------------------------------
+   Las cuatro reglas que la librería necesita para funcionar, copiadas
+   de su `dist/lenis.css`. Van aquí y no en un archivo aparte porque son
+   cuatro líneas y solo las usan estas páginas — la home todavía no
+   lleva Lenis, ver `activarPeso` en proyecto.js.
+
+   La clase `lenis` la pone la propia librería en el `<html>` al
+   montarse, así que sin JS ninguna de estas reglas se aplica.
+
+   `scroll-behavior: auto` NO viene en su CSS y hay que ponerlo: base.css
+   declara `smooth` para los saltos a un ancla, y con Lenis montado son
+   dos suavizados peleándose por la misma posición. */
+html.lenis, html.lenis body{ height:auto }
+html.lenis{ scroll-behavior:auto }
+.lenis:not(.lenis-autoToggle).lenis-stopped{ overflow:clip }
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch]{ overscroll-behavior:contain }
+.lenis.lenis-smooth iframe{ pointer-events:none }
+
+/* ---- Barra ----------------------------------------------
+   La misma que la home, pero sin el hueco del logo 3D: aquí no hay
+   vuelo del que aterrizar. El texto IB se queda solo, que es lo que
+   leen los lectores de pantalla y lo único que se veía sin WebGL.
+   Si algún día se quiere el monograma también aquí, el sitio es el
+   lienzo de relevo de `sala.js`. */
+.nav{
+  position:fixed; top:0; left:0; right:0; z-index:40;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:24px;
+  padding:18px var(--lateral);
+  /* Sin barra opaca: un velo que se retira. La página pasa por debajo
+     y se sigue leyendo el título. */
+  background:linear-gradient(var(--fondo) 22%, transparent);
+}
+/* La marca: el monograma en metal y el texto "IB", que CONVIVEN. El
+   texto es lo que leen los lectores de pantalla y lo único que se ve
+   sin WebGL, así que el logo no lo sustituye — está descartado en la
+   sección 9 del brief.
+
+   Aquí no hay vuelo del que aterrizar, así que el lienzo no espera a
+   nada: se enciende en cuanto la pieza está cargada. En la home entra
+   con el relevo, y por eso allí arranca a opacidad 0. */
+.nav__marca{
+  display:flex; align-items:center; gap:11px;
+  font-family:var(--mono); font-weight:600;
+  letter-spacing:.22em; font-size:calc(13px * var(--tipo));
+}
+.nav__marca-hueco{
+  display:block;
+  width:26px; height:26px;
+  flex:0 0 auto;
+}
+#marca-canvas{
+  display:block; width:100%; height:100%;
+  opacity:0;
+  transition:opacity .5s var(--curva);
+}
+/* La clase la pone `proyecto.js` cuando el `.glb` ya está dibujado. Sin
+   ella el lienzo se queda transparente y no se ve un hueco vacío
+   mientras carga. */
+.nav__marca.puesta #marca-canvas{ opacity:1 }
+.nav__enlaces{ display:flex; gap:clamp(14px,2.4vw,34px); align-items:center }
+.nav__enlaces a{ color:var(--mute); transition:color .3s }
+.nav__enlaces a:hover{ color:var(--texto) }
+.nav__cv{ color:var(--acento) }
+
+/* =========================================================
+   ACTO 0 · LA PORTADA
+   A sangre y a pantalla completa, con el título ENCIMA del render.
+
+   ESTO REVOCA una decisión que estuvo aquí escrita: "Nada de hero con
+   el título encima: el render se ve entero y el texto se lee entero".
+   La revoca Israel el 27 ago 2026 al pedir el hero a sangre, y no es un
+   capricho de estilo — es que las dos cosas no caben juntas. Un render
+   que ocupa la pantalla y un título en una columna aparte dejan el
+   título en una pantalla suya, y entonces la página abre por un
+   rótulo en vez de por la obra.
+
+   La razón que había detrás de aquella regla —que el texto se lea— la
+   resuelve el velo, que es exactamente la misma solución que ya usan
+   los textos de interfaz sobre la sala en la intro: "Sin el velo,
+   cualquier ajuste de color falla en cuanto la cámara se mueve".
+
+   Lo que SÍ se pierde y hay que saberlo: el render ya no se ve entero
+   aquí. El recorte es de `cover`, así que depende de la ventana. Por
+   eso el anclaje lo declara la ficha y no está escrito aquí: en el
+   Terminator va al 0% de altura, de forma que lo que se corte salga
+   SIEMPRE de abajo —donde está el rótulo "TERMINATOR 2 · JUDGMENT
+   DAY" quemado en la imagen, que la sección 8 del brief ya señalaba
+   como lo peor de ese master— y la cabeza del T-800 no se toque nunca.
+   ========================================================= */
+/* ---- LA PISTA SE RETIRÓ *(4 dic 2026)* ------------------
+   La portada vuelve a medir UNA pantalla y se va con el scroll como
+   cualquier sección; mientras se va, se deshace en la malla
+   (`polvo.js`). Ya no hay `sticky`, ni margen negativo en el capítulo
+   siguiente, ni `FASE_A`: los tres números atados desaparecieron juntos.
+   Lo que sigue es la historia de la pista, que explica por qué se quitó:
+   el scroll no bajaba la página, alimentaba una animación.
+
+   *(27 ago 2026, tarde)* La portada deja de medir una pantalla y pasa a
+   ser una PISTA de 2,8. Dentro, la escena se queda clavada con `sticky` y
+   no se mueve; lo que ocurre durante ese recorrido es que el render
+   ENCOGE y después SE VA AL FONDO de la malla de puntos. El reparto en
+   dos actos y el porqué de cada curva están en `proyecto.js`.
+
+   Es el gesto de apertura de sondaven.com, que es la referencia que
+   trajo Israel. Medido allí antes de copiar nada, porque el orden
+   importa más que los números: la imagen escala de 1 a 0,5 de forma
+   PERFECTAMENTE LINEAL a lo largo de unas dos pantallas —sin curva y
+   sin acelerón—, y la opacidad NO se toca hasta el final. Primero
+   encoge del todo a plena vista, y solo cuando ya es pequeña se va.
+   Desvaneciendo a la vez que encoge, el gesto se pierde: se lee como
+   que la imagen se apaga, no como que se aleja.
+
+   2,45 pantallas: 1 la ocupa la escena clavada y quedan 1,45 de recorrido
+   para los dos actos. Eran 2,2 y se recortaron un 18% —a mano, mirando—
+   porque el gesto se hacía largo: el mismo recorrido en menos scroll. El original gastaba 2,2 solo en encoger; aquí ese
+   mismo espacio da para encoger Y para irse, porque el segundo acto
+   ocurre a la vez que sube el capítulo siguiente.
+
+   El número vive aquí y solo aquí: el JS lee la altura real del
+   elemento, no la reescribe. Pero NO se toca solo: está cuadrado con el
+   `margin-top` negativo del capítulo que va detrás y con `FASE_A` en el
+   JS, para que el capítulo asome justo cuando la miniatura arranca hacia
+   el fondo. Quien cambie uno tiene que rehacer los otros dos. */
+.portada{
+  position:relative;
+  height:auto; /* era la pista de 245svh: retirada el 4 dic 2026, ver polvo.js */
+}
+.portada__fija{
+  position:relative;
+  z-index:1;
+  /* NO CAPTURA CLICS, y esto no es un detalle *(11 sep 2026)*.
+     Es una lámina de 100svh con `z-index:1` que se queda pegada arriba
+     mientras la pista de 245svh se recorre, y el contenido de debajo pasa
+     por DEBAJO de ella. Al final del recorrido el grupo está en opacidad
+     0 —invisible— pero la lámina sigue ahí, así que se comía todos los
+     clics de la primera pantalla de contenido.
+
+     Salió con el botón de ampliar del PRIMER render de cada galería, que
+     no respondía mientras los de más abajo sí. Pero no era del botón:
+     **cualquier cosa pulsable que caiga en esa banda llevaba muerta desde
+     que existen estas páginas**, y no se había notado porque hasta ahora
+     no había nada que pulsar ahí.
+
+     Y no se ve con `.click()` desde la consola, que salta la comprobación
+     de qué hay encima: se ve con `elementFromPoint`, o pulsando. */
+  pointer-events:none;
+  /* `svh` y no `vh`: en móvil la barra del navegador que se retrae hace
+     que `100vh` sea más alto que la pantalla, y la escena nacería con
+     un trozo escondido bajo el borde. */
+  height:100svh;
+  min-height:540px;
+  display:flex; flex-direction:column; justify-content:space-between;
+  overflow:hidden;
+  isolation:isolate;
+}
+
+/* LO QUE ENCOGE, Y ENCOGE ENTERO: render, velo y título a la vez. Si el
+   título se quedara quieto mientras la imagen se aleja, se vería que
+   son dos capas pegadas — que es exactamente lo que este gesto tiene
+   que disimular. En la referencia el título va dentro del bloque que
+   escala, y por eso funciona.
+
+   Las tres variables las escribe `proyecto.js` en un solo
+   `requestAnimationFrame`. Sin JS valen 1, 0 y 1: la portada se ve
+   entera y quieta, que es un estado válido. */
+.portada__grupo{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; justify-content:flex-end;
+}
+
+/* Mientras la portada se deshace (`polvo.js`): la imagen de verdad se
+   apaga en el primer 8% —el mosaico de partículas ya la tapa— y el
+   título y el velo en el primer 30%. Sin JS valen 1. */
+.portada__texto, .portada__velo{ opacity:var(--titulo, 1) }
+/* En la <img> y no en `.portada__lienzo`: el lienzo lleva el revelado
+   de entrada (`data-revelar="escala"`), cuya animación fija su opacidad
+   y pisaría esta. */
+.portada__lienzo img{ opacity:var(--obra, 1) }
+
+/* El lienzo de las partículas: fijo, encima de la malla (z 0, va
+   después en el DOM) y debajo del contenido (main, z 1). */
+.polvo{
+  position:fixed; inset:0;
+  width:100%; height:100%;
+  z-index:0; pointer-events:none;
+}
+
+.portada__lienzo{ position:absolute; inset:0 }
+/* CON LA PANTALLA DE CARGA DELANTE, el render ya está entero debajo:
+   los buckets destapan la imagen terminada, no una cortina a medio
+   abrir. El título y la vuelta sí esperan, y entran al irse la carga
+   (assets/js/carga-proyecto.js). */
+.cargando .portada__lienzo > *{ transition:none !important }
+.portada__lienzo img{
+  width:100%; height:100%;
+  object-fit:cover;
+  object-position:var(--anclaje, 50% 50%);
+}
+
+/* El velo. Arriba, para que la barra se lea sobre cualquier render;
+   abajo, para el título. Va en un elemento aparte y no en un
+   `background` de la escena porque tiene que quedar POR ENCIMA del
+   lienzo y por debajo del texto. */
+.portada__velo{
+  position:absolute; inset:0;
+  pointer-events:none;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--fondo) 78%, transparent) 0%,
+      transparent 24%),
+    linear-gradient(to top,
+      var(--fondo) 0%,
+      color-mix(in srgb, var(--fondo) 86%, transparent) 13%,
+      transparent 54%);
+}
+
+/* La salida y el aviso de bajar quedan FUERA del grupo que encoge y por
+   encima de él: uno es la única salida de la página y el otro es
+   interfaz. Ninguno de los dos es parte de la composición que se aleja. */
+.portada__salida{
+  position:relative; z-index:2;
+
+  padding:clamp(76px,13vh,124px) var(--lateral) 0;
+  /* Lo ÚNICO que se pulsa dentro de la lámina, así que es lo único que
+     recupera los clics. Ver `pointer-events:none` en `.portada__fija`.
+     Va en el div y no en el `<a>` para que el enlace conserve su área de
+     pulsación entera, relleno incluido. */
+  pointer-events:auto;
+}
+
+.portada__texto{
+  position:relative;
+  padding:0 var(--lateral) clamp(40px,7vh,88px);
+  display:grid; gap:clamp(12px,2vh,22px);
+  justify-items:start;
+}
+
+/* El botón de volver. Era `.mono` de 11 px en color apagado y no se veía:
+   es el ÚNICO camino de salida de esta página hacia el índice, así que
+   no puede pedir que lo busques. Ahora es una casilla con filete, del
+   tamaño de un control de verdad.
+
+   Sobre la portada a sangre pasa a estar encima del render, así que
+   además del filete lleva fondo: el filete solo se pierde en cuanto
+   debajo hay una zona clara del propio render. */
+.volver{
+  display:inline-flex; align-items:center; gap:12px;
+  width:max-content;
+  font-size:calc(12px * var(--tipo));
+  color:var(--texto);
+  padding:11px 18px;
+  border:1px solid color-mix(in srgb, var(--texto) 26%, transparent);
+  background:color-mix(in srgb, var(--fondo) 58%, transparent);
+  backdrop-filter:blur(6px);
+  transition:color .35s, border-color .35s, background .35s;
+}
+.volver__flecha{
+  /* La flecha se va hacia la izquierda al pasar el ratón, no se separa
+     empujando el texto: el gesto tiene que apuntar a la salida. */
+  display:inline-block;
+  transition:transform .45s var(--curva);
+}
+.volver:hover{
+  color:var(--acento);
+  border-color:var(--acento);
+  background:color-mix(in srgb, var(--acento) 14%, var(--fondo));
+}
+.volver:hover .volver__flecha{ transform:translateX(-5px) }
+
+.proyecto__titulo{
+  font-family:var(--mono); font-weight:500;
+  /* El tamaño lo limitan el ancho Y EL ALTO. Solo con `vw`, en un
+     portátil apaisado el título salía a 88 px, ocupaba dos líneas de
+     180 px y empujaba las etiquetas fuera de la pantalla. La portada
+     mide una pantalla exacta: lo que hay dentro tiene que caber en
+     ella y no solo en su ancho. */
+  font-size:calc(clamp(32px, min(6.6vw, 9.4vh), 88px) * var(--tipo));
+  line-height:1.01;
+  letter-spacing:-.02em;
+  max-width:15ch;
+  text-shadow:0 2px 34px color-mix(in srgb, var(--fondo) 72%, transparent);
+}
+.proyecto__categorias{
+  display:flex; gap:8px; list-style:none; flex-wrap:wrap;
+}
+.proyecto__categorias li{
+  font-family:var(--mono); font-size:calc(10px * var(--tipo));
+  letter-spacing:.18em; text-transform:uppercase;
+  color:var(--texto);
+  border:1px solid color-mix(in srgb, var(--texto) 24%, transparent);
+  background:color-mix(in srgb, var(--fondo) 50%, transparent);
+  padding:6px 12px;
+}
+
+/* El aviso de que hay que bajar. Con la portada ocupando la pantalla
+   entera, nada dice que haya más página; sin él, el final del scroll
+   se descubre por accidente.
+
+   Sin latido ni flecha rebotando: la sección 5 prohíbe los rebotes y
+   además ya hay una malla moviéndose por detrás. Es una línea fina y
+   una palabra, y se retiran a los primeros 120 px de scroll. */
+.portada__cue{
+  position:absolute; z-index:2;
+  right:var(--lateral); bottom:clamp(40px,7vh,88px);
+  display:grid; justify-items:center; gap:12px;
+  color:var(--mute);
+  font-size:calc(9px * var(--tipo));
+  opacity:var(--cue, 1);
+  transition:opacity .45s linear;
+  pointer-events:none;
+}
+.portada__cue i{
+  display:block; width:1px; height:clamp(30px,5vh,54px);
+  background:linear-gradient(to bottom,
+    color-mix(in srgb, var(--texto) 55%, transparent),
+    transparent);
+}
+
+/* =========================================================
+   LOS CAPÍTULOS
+   Ficha técnica, galería y desglose. Cada uno se anuncia con su
+   número y con un título GRANDE, no con una etiqueta de 11 px.
+
+   El número sale de un contador del CSS y no está escrito en el HTML,
+   y eso importa: las secciones sin material se ocultan con `hidden`
+   —el Ekko no tiene ni un pase, el Hard surface no tiene galería—, y
+   un elemento en `display:none` no incrementa el contador. Así la
+   numeración nunca deja huecos y ninguna página necesita su propia
+   lista de capítulos.
+   ========================================================= */
+main{ counter-reset:capitulo }
+
+.seccion{
+  counter-increment:capitulo;
+  padding:clamp(92px,15vh,190px) var(--lateral) 0;
+}
+/* EL SOLAPE, que es lo que hace que la portada y el primer capítulo sean
+   UN SOLO GESTO y no dos turnos.
+
+   *(27 ago 2026, tarde)* El primer montaje encadenaba: la portada
+   encogía, se quedaba pequeña y se disolvía mientras el visitante seguía
+   scrolleando **sin que la página bajara**, y solo entonces empezaba la
+   ficha. Dos cosas pasando a la vez y una de ellas era esperar.
+
+   Con el margen negativo, el capítulo sube DENTRO de la pista: empieza a
+   asomar justo cuando la miniatura arranca hacia el fondo, así que el
+   mismo gesto de scroll aleja una cosa y trae la otra. Eso es lo que da
+   la profundidad — no el encoger, sino que haya dos planos moviéndose a
+   la vez y en sentidos distintos.
+
+   Los 63svh están cuadrados con el reparto de actos del JS: el capítulo
+   asoma por el borde de abajo en el 57% del recorrido y el acto B
+   arranca en el 55%. NO es un número redondo ni puede serlo — sale de
+   restarle a la pista lo que mide el recorrido hasta ese 57%. Quien toque `FASE_A` allí o la altura de la pista
+   arriba tiene que rehacer esta cuenta.
+
+   Y el `z-index` no es opcional: la escena clavada es un elemento
+   posicionado, así que sin esto pintaría POR ENCIMA del capítulo y la
+   ficha subiría por detrás de la miniatura. Tiene que ser al revés — lo
+   que se aleja va detrás. */
+.portada + .seccion{
+  margin-top:0;
+  position:relative; z-index:2;
+  padding-top:clamp(40px,6vh,80px);
+}
+.seccion__rotulo{
+  display:flex; align-items:baseline;
+  gap:clamp(14px,2.2vw,30px);
+  padding-bottom:clamp(12px,1.6vh,18px);
+}
+.seccion__numero{
+  color:var(--acento);
+  font-size:calc(11px * var(--tipo)); letter-spacing:.24em;
+  flex:none;
+}
+.seccion__numero::before{ content:counter(capitulo, decimal-leading-zero) }
+.seccion__titulo{
+  font-family:var(--mono); font-weight:500;
+  font-size:calc(clamp(26px,4.6vw,62px) * var(--tipo));
+  line-height:1.04;
+  letter-spacing:-.015em;
+  text-transform:none;
+  color:var(--texto);
+}
+/* El filete bajo el rótulo se TRAZA solo al entrar el capítulo, de
+   izquierda a derecha. Antes era un `border-bottom` del propio título y
+   aparecía dibujado de golpe.
+   Tiene que ser un elemento aparte porque el revelado del filete anima
+   `scale`, y escalando el título se deformaría el texto. Es la misma
+   solución que `.cabecera__filete` en la home. */
+.seccion__filete{
+  height:1px;
+  background:var(--line);
+  margin-bottom:clamp(26px,4vh,48px);
+}
+.seccion__entrada{
+  margin-bottom:clamp(30px,5vh,64px);
+  color:var(--mute);
+}
+
+/* El trabajo dentro de una sección (`obra` en la ficha; ver proyecto.js).
+   Abre el primer capítulo, más grande que su rótulo: es el nombre de la
+   pieza, y "Specs" va debajo. */
+.obra{ margin-bottom:clamp(64px,10vh,130px) }
+.obra__rotulo{
+  color:var(--acento);
+  font-size:calc(11px * var(--tipo)); letter-spacing:.24em; text-transform:uppercase;
+  margin-bottom:clamp(14px,2vh,22px);
+}
+.seccion__titulo.obra__titulo{ font-size:calc(clamp(34px,6.4vw,96px) * var(--tipo)); line-height:1 }
+.obra .seccion__filete{ margin-bottom:0 }
+
+/* ---- El dial día / noche *(18 dic 2026)* ----------------
+   La obra en grande dentro de un aro, que es el cielo: arriba el día
+   (ámbar), abajo la noche (tenue), el horizonte en medio y una marca por
+   hora. El SOL se arrastra por el aro; la mezcla la hace ciclo.js.
+   Detrás, un halo que cambia de color con la hora: azul noche, naranja de
+   amanecer, azul claro de día. Las tres capas son el mismo halo en tres
+   colores, y cada una va con la opacidad de su momento. */
+.obra{ position:relative }
+.ciclo{
+  --dia:0; --noche:1; --calido:0;
+  position:relative;
+  width:min(100%, 1180px, (100svh - 150px) * 1.08);
+  margin:clamp(56px,9vh,120px) auto 0;
+  user-select:none; -webkit-user-select:none;
+}
+.ciclo__escena{ position:relative; aspect-ratio:1; display:grid; place-items:center }
+.ciclo__cielo{ position:absolute; inset:-6%; pointer-events:none }
+.ciclo__cielo i{
+  position:absolute; inset:0; border-radius:50%;
+  transition:opacity .2s linear;
+}
+.ciclo__cielo i:nth-child(1){ background:radial-gradient(closest-side, rgba(40,72,140,.42), rgba(20,40,90,.16) 55%, transparent); opacity:var(--noche) }
+.ciclo__cielo i:nth-child(2){ background:radial-gradient(closest-side, rgba(138,179,198,.40), rgba(138,179,198,.12) 58%, transparent); opacity:var(--dia) }
+.ciclo__cielo i:nth-child(3){ background:radial-gradient(closest-side, rgba(255,150,70,.45), rgba(255,120,50,.14) 55%, transparent); opacity:var(--calido) }
+
+.ciclo__traza{ position:absolute; inset:3%; touch-action:none; cursor:grab }
+.ciclo__traza svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.ciclo__arco{ fill:none; stroke-width:.32 }
+.ciclo__arco--dia{ stroke:color-mix(in srgb, var(--signal) 55%, transparent) }
+.ciclo__arco--noche{ stroke:var(--line); stroke-dasharray:.6 1.2 }
+.ciclo__horizonte{ stroke:var(--line); stroke-width:.18; stroke-dasharray:.4 1.4 }
+.ciclo__traza line:not(.ciclo__horizonte){ stroke:var(--mute); stroke-width:.22; opacity:.7 }
+.ciclo__traza line.ciclo__marca--larga{ stroke:var(--paper); stroke-width:.32; opacity:.9 }
+/* Las flechas del astro: escondidas hasta que acaba el amanecer de
+   muestra, y fuera para siempre al primer gesto (ciclo.js quita
+   `ciclo--pista`). Un pulso corre de dentro hacia la punta. */
+.ciclo__flechas{ opacity:0; transition:opacity .5s }
+.ciclo--pista .ciclo__flechas{ opacity:1 }
+.ciclo__traza .ciclo__flecha{
+  fill:none; stroke:var(--signal); stroke-width:.42; stroke-linecap:round; stroke-linejoin:round;
+  filter:drop-shadow(0 0 .6px rgba(255,138,43,.9));
+}
+.ciclo--pista .ciclo__flecha{ animation:ciclo-flecha 1.8s ease-in-out infinite }
+@keyframes ciclo-flecha{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
+@media (prefers-reduced-motion: reduce){ .ciclo--pista .ciclo__flecha{ animation:none } }
+.ciclo__rotulo{ position:absolute; font-size:calc(10px * var(--tipo)); letter-spacing:.2em; color:var(--mute) }
+.ciclo__rotulo--L{ left:-3.2%; top:50%; translate:-100% -50% }
+.ciclo__rotulo--R{ right:-3.2%; top:50%; translate:100% -50% }
+.ciclo__rotulo--T{ top:-3.6%; left:50%; translate:-50% -100% }
+.ciclo__rotulo--B{ bottom:-3.6%; left:50%; translate:-50% 100% }
+
+.ciclo__obra{
+  position:relative; z-index:1;
+  width:80%; aspect-ratio:var(--enc-w) / var(--enc-h);
+  pointer-events:none;
+}
+.ciclo__capa, .ciclo__lienzo{ position:absolute; inset:0; width:100%; height:100% }
+.ciclo__capa{ object-fit:contain }
+.ciclo__capa--dia{ opacity:0 }
+.ciclo--gl .ciclo__capa{ visibility:hidden }
+.ciclo:not(.ciclo--plano) .ciclo__capa--dia{ display:none }
+
+/* El aro de los astros va ENCIMA de la obra: el sol se coge aunque pase
+   por delante de una esquina del diorama. `cqw` para colocarlos: el JS
+   los mueve a 50cqw del centro, que es el radio del aro. */
+.ciclo__aro{ position:absolute; inset:3%; z-index:2; container-type:inline-size; pointer-events:none }
+/* UN SOLO ASTRO: el botón es el que se coge y dentro van el sol y la
+   luna, cruzando su opacidad con `--es-sol` (1 sobre el horizonte, 0
+   debajo). La luna es CRECIENTE —un círculo claro al que otro del color
+   de la noche le muerde un lado— para que se lea como luna y no como un
+   sol apagado. El halo también cambia: ámbar de día, azul frío de noche. */
+.ciclo{ --es-sol:0 }
+.ciclo__sol{
+  position:absolute; left:50%; top:50%; border-radius:50%;
+  width:46px; height:46px; margin:-23px 0 0 -23px; padding:0; border:0; background:none;
+  cursor:grab; pointer-events:auto; touch-action:none;
+}
+.ciclo__astro{ position:absolute; inset:0; border-radius:50%; transition:none }
+.ciclo__astro--sol{
+  background:radial-gradient(circle at 42% 40%, #FFF6DF 0 18%, #FFC46B 42%, var(--signal) 72%);
+  box-shadow:0 0 0 1px rgba(255,214,150,.5), 0 0 26px 6px rgba(255,150,60,.55), 0 0 90px 30px rgba(255,140,50,.22);
+  opacity:var(--es-sol);
+  transform:scale(calc(.82 + .18 * var(--es-sol)));
+}
+.ciclo__astro--luna{
+  inset:5px;
+  background:radial-gradient(circle at 38% 38%, #F4F6FB, #C9D1E0 60%, #9DA8BC);
+  box-shadow:0 0 22px 5px rgba(170,190,235,.35), 0 0 70px 22px rgba(120,150,220,.16);
+  -webkit-mask:radial-gradient(circle at 74% 30%, transparent 0 46%, #000 47%);
+          mask:radial-gradient(circle at 74% 30%, transparent 0 46%, #000 47%);
+  opacity:calc(1 - var(--es-sol));
+  transform:rotate(calc(-40deg + 80deg * var(--es-sol))) scale(calc(1 - .18 * var(--es-sol)));
+}
+.ciclo__sol i{ position:absolute; inset:-12px; border-radius:50%; border:1px solid rgba(255,190,110,.55); opacity:0 }
+.ciclo__sol i{ border-color:color-mix(in srgb, rgba(255,190,110,.6) calc(var(--es-sol) * 100%), rgba(170,195,240,.6)) }
+.ciclo--pista .ciclo__sol i{ animation:ciclo-onda 1.8s cubic-bezier(.2,.6,.3,1) infinite }
+@keyframes ciclo-onda{ from{ transform:scale(.7); opacity:.9 } to{ transform:scale(1.9); opacity:0 } }
+.ciclo--cogido .ciclo__sol, .ciclo--cogido .ciclo__traza{ cursor:grabbing }
+.ciclo__sol:focus-visible{ outline:2px solid var(--paper); outline-offset:6px }
+
+.ciclo__lectura{
+  display:flex; justify-content:center; align-items:baseline; gap:18px;
+  margin-top:clamp(18px,3vh,34px);
+  font-size:calc(11px * var(--tipo)); letter-spacing:.24em; text-transform:uppercase; color:var(--mute);
+}
+.ciclo__hora{ color:var(--paper); font-size:calc(15px * var(--tipo)); letter-spacing:.12em }
+.ciclo__fase{ color:var(--acento) }
+.ciclo__pista{ opacity:0; transition:opacity .6s }
+.ciclo--pista .ciclo__pista{ opacity:1 }
+.ciclo__pista::before{ content:'← '; } .ciclo__pista::after{ content:' →'; }
+
+@media (max-width:640px){
+  .ciclo{ width:100% }
+  .ciclo__sol{ width:38px; height:38px; margin:-19px 0 0 -19px }
+  .ciclo__rotulo{ display:none }
+}
+
+/* ---- El recorrido por scroll *(18 dic 2026)* -------------
+   La pista da el recorrido (`--pista`, en alto de pantalla) y dentro va
+   la caja fija. Iba a sangre y fundida con la página; desde el 18 dic va
+   enmarcada (ver abajo). */
+.recorrido__pista{
+  position:relative;
+  height:var(--pista, 300svh);
+  width:var(--vw, 100vw);
+  margin-left:calc(50% - var(--vw, 100vw) / 2);
+}
+/* ENMARCADO DESDE EL 18 DIC 2026 (Israel, referencia diegogil3d): la
+   caja se clava BAJO la barra —`--arriba` lo mide recorrido.js— y el
+   marco ocupa lo que queda entre los datos y la barra de tiempo. Nada de
+   texto encima de la obra salvo el índice de zonas, que es un mando. */
+.recorrido__fija{
+  --borde: clamp(10px, 1.6vw, 40px);
+  position:sticky; top:var(--arriba, 0px);
+  height:calc(100svh - var(--arriba, 0px)); overflow:clip;
+  display:flex; flex-direction:column; gap:clamp(10px, 1.4vh, 18px);
+  padding:clamp(4px, 1vh, 12px) var(--borde) clamp(12px, 2.4vh, 28px);
+}
+.recorrido__marco{
+  position:relative; flex:1 1 auto; min-height:0;
+  border:1px solid var(--line); background:#0E0E11;
+}
+.recorrido__lienzo{ position:absolute; inset:0; width:100%; height:100% }
+.recorrido__esq{
+  position:absolute; width:30px; height:30px; z-index:2; pointer-events:none;
+  border:0 solid var(--acento);
+  filter:drop-shadow(0 0 4px rgb(255 138 43 / .45));
+}
+.recorrido__esq--ni{ top:-1px; left:-1px; border-top-width:2px; border-left-width:2px }
+.recorrido__esq--nd{ top:-1px; right:-1px; border-top-width:2px; border-right-width:2px }
+.recorrido__esq--si{ bottom:-1px; left:-1px; border-bottom-width:2px; border-left-width:2px }
+.recorrido__esq--sd{ bottom:-1px; right:-1px; border-bottom-width:2px; border-right-width:2px }
+/* El índice de zonas: abajo a la izquierda, sobre una placa oscura. */
+.recorrido__zonas{
+  position:absolute; left:0; bottom:0; z-index:1;
+  display:flex; align-items:center; margin:0; padding:0 6px;
+  list-style:none; max-width:100%; overflow-x:auto; scrollbar-width:none;
+  background:rgb(10 10 12 / .78);
+  border-top:1px solid var(--line); border-right:1px solid var(--line);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+}
+.recorrido__zonas li + li::before{ content:'·'; color:var(--mute); padding:0 2px }
+.recorrido__zonas button{
+  font:inherit; font-size:calc(10.5px * var(--tipo)); letter-spacing:.2em; text-transform:uppercase;
+  white-space:nowrap; color:var(--mute); background:none; border:0; cursor:pointer;
+  padding:11px 10px; transition:color .3s var(--curva);
+}
+.recorrido__zonas [data-estado="visto"] button{ color:color-mix(in srgb, var(--paper) 70%, transparent) }
+.recorrido__zonas [data-estado="dentro"] button{ color:var(--acento); font-weight:600 }
+.recorrido__zonas button:hover{ color:var(--paper) }
+.recorrido__zonas button:focus-visible{ outline:1px solid var(--acento); outline-offset:-4px }
+.recorrido__datos, .recorrido__pie{
+  flex:0 0 auto;
+  display:flex; justify-content:space-between; align-items:center; gap:24px;
+  font-size:calc(10px * var(--tipo)); letter-spacing:.22em; text-transform:uppercase; color:var(--paper);
+}
+/* En vertical el marco no estira: va a 16:9, que es lo que mide la
+   imagen, centrado en la caja. */
+@media (orientation:portrait){
+  .recorrido__fija{ justify-content:center }
+  .recorrido__marco{ flex:0 0 auto; aspect-ratio:16 / 9 }
+  .recorrido__zonas button{ padding:9px 7px; letter-spacing:.12em }
+}
+.recorrido__contador b, .recorrido__tiempo{ color:var(--acento); font-weight:500 }
+.recorrido__progreso{ flex:1; height:1px; background:color-mix(in srgb, var(--paper) 25%, transparent) }
+.recorrido__progreso i{ display:block; height:100%; background:var(--acento); transform-origin:left; transform:scaleX(0) }
+
+/* ---- El panel de cada prop en el diorama *(18 dic 2026)* -- */
+.vis__der-det[hidden], .vis__der-base[hidden]{ display:none }
+
+/* ---- Ficha técnica --------------------------------------
+   ANTES de la galería, a propósito. Ver el porqué en proyecto.js.
+   Es el respiro deliberado entre la portada y la obra: pequeña y
+   sobria justo después del golpe. El contraste es lo que hace que el
+   golpe sea golpe — si todo grita, nada grita. */
+/* COLUMNAS DE 300 Y NO DE 190 *(11 sep 2026)*. El 190 valía mientras la
+   ficha tenía tres filas: con tres, `auto-fit` colapsa las pistas vacías y
+   salen tres columnas anchas de todas formas. Al entrar las cifras del
+   Formentor son CINCO, y a 190 el navegador mete las cinco en una fila de
+   298 px cada una — donde "Maya · Substance Painter · V-Ray" no cabe y se
+   parte POR EL GUION, dejando "V-" y "Ray" en dos líneas.
+
+   No se arregla con `word-break` ni con `hyphens`: partir después de un
+   guion es el comportamiento por defecto y esas propiedades no lo tocan.
+   Se arregla dándole sitio. A 300 la rejilla baja a cuatro columnas de
+   383 px y la quinta pasa a la fila siguiente.
+
+   Las páginas de tres filas no se enteran: con tres elementos `auto-fit`
+   da tres columnas igual, antes y ahora. */
+.datos{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+  gap:clamp(22px,3vw,44px);
+}
+.dato dt{ margin-bottom:8px }
+.dato dd{
+  font-family:var(--mono);
+  font-size:calc(clamp(14px,1.5vw,17px) * var(--tipo));
+  line-height:1.45;
+}
+.credito{
+  margin-top:clamp(26px,4vh,44px);
+  padding-left:16px;
+  border-left:2px solid var(--acento);
+  color:var(--texto);
+  max-width:62ch;
+}
+
+/* ---- Galería --------------------------------------------
+   Una columna ancha y centrada. Sin retícula de miniaturas: son cuatro
+   imágenes, no un catálogo, y encogerlas para que quepan más es lo
+   contrario de lo que hace falta. */
+.galeria__lista{
+  display:grid; gap:clamp(24px,5vh,64px);
+  max-width:1180px; margin-inline:auto;
+}
+/* EL VÍDEO VA ANTES QUE LAS IMÁGENES *(13 sep 2026, lo pidió Israel)*:
+   en el Terminator el corto es la pieza y los renders de sus assets van
+   debajo. Está así en las cuatro cáscaras, para que sigan siendo iguales;
+   en las que no tienen vídeo, `#video` va oculto y el orden no cambia nada.
+
+   El aire entre los dos es el mismo que el vídeo tenía por arriba cuando
+   iba detrás. Con `:not([hidden])` y no con un `+` a secas: el vídeo
+   oculto sigue siendo el hermano anterior, y sin la guarda las tres
+   páginas sin corto se llevarían ese margen de más. */
+.video:not([hidden]) + .galeria__lista{ margin-top:clamp(30px,6vh,76px) }
+.galeria__pieza{ position:relative; border:1px solid var(--line); overflow:hidden }
+/* MORE RENDERS VA QUIETO *(4 dic 2026, lo pidió Israel)*: la cortina
+   conducida por el scroll recortaba la imagen al subir y al bajar. Aquí
+   se ve entera siempre. `!important` porque la cortina vive dentro de un
+   `@supports` más abajo, con más especificidad. */
+#mas .galeria__pieza, #mas .galeria__pieza *{ animation:none !important; clip-path:none !important }
+.galeria__pieza img{ width:100%; height:auto; display:block }
+
+/* EL BOTÓN DE AMPLIAR *(11 sep 2026, lo pidió Israel)*. Arriba a la
+   derecha del render, siempre visible.
+
+   ESTÁ ENCIMA DE LA OBRA y eso choca con la sección 4 — los efectos viven
+   donde no hay obra—. Se avisó y se montó igual, con el aviso delante. Lo
+   que se puede hacer desde aquí es que moleste lo mínimo: 34 px, pegado a
+   la esquina, en los colores de la interfaz y no del acento, y sin
+   sombra. El ámbar se lo gana solo al pasar por encima o al recibir foco.
+
+   NO SE ESCONDE HASTA EL HOVER, aunque sea lo que pide el instinto: un
+   control que aparece al acercar el ratón no existe para quien no tiene
+   ratón, y en táctil sería invisible. Es además la regla del 7 sep — un
+   botón se pulsa, así que está entero desde que se ve. */
+.galeria__ampliar{
+  position:absolute; top:10px; right:10px;
+  display:grid; place-items:center;
+  width:34px; height:34px;
+  padding:0; margin:0;
+  color:var(--mute);
+  background:color-mix(in srgb, var(--panel) 82%, transparent);
+  border:1px solid var(--line);
+  backdrop-filter:blur(3px);
+  cursor:pointer;
+  transition:color .25s var(--curva), border-color .25s var(--curva);
+}
+.galeria__ampliar svg{
+  width:15px; height:15px;
+  fill:none; stroke:currentColor; stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+.galeria__ampliar:hover{ color:var(--acento); border-color:var(--acento) }
+.galeria__ampliar:focus-visible{
+  outline:2px solid var(--acento); outline-offset:2px;
+  color:var(--acento);
+}
+
+/* LAS CIFRAS DE LA PIEZA *(11 sep 2026)*. Van bajo el nombre y encima de
+   la obra, dentro del mismo panel: son parte de la identidad de la pieza,
+   no del control.
+
+   EN FILA Y NO EN COLUMNA, y con separadores en vez de filete: son tres
+   datos cortos que se leen de un vistazo, y apilados le robarían alto a la
+   obra en la única pantalla donde la obra manda. En estrecho se envuelven
+   solas y ahí sí caen a dos líneas, que es cuando toca.
+
+   Los iconos van por MÁSCARA, como los del listado de programas: el color
+   lo pone `--mute` y el archivo solo aporta la silueta. Ver el bloque de
+   `.software__icono` en home.css — misma técnica, y por la misma razón:
+   así no entran colores de marca nuevos en la paleta. */
+.cifras{
+  display:flex; flex-wrap:wrap;
+  align-items:center;
+  gap:6px clamp(14px,1.8vw,26px);
+  margin:0; padding:0; list-style:none;
+  /* MÁS GRANDES *(13 sep 2026, lo pidió Israel)*: de 12,5 a 15 px de
+     tope —16,5 con `--tipo`—. Y el icono pasa de 14 px fijos a `em`, que
+     era la misma proporción, para que crezca con el texto y no se quede
+     pequeño al lado. */
+  font-size:calc(clamp(12px,1.25vw,15px) * var(--tipo));
+  letter-spacing:.06em;
+  color:var(--mute);
+}
+.cifra{ display:flex; align-items:center; gap:.55em }
+.cifra__icono{
+  width:1.05em; height:1.05em; flex:none;
+  background:currentColor;
+  -webkit-mask-position:center;  mask-position:center;
+  -webkit-mask-size:contain;     mask-size:contain;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+}
+
+/* =========================================================
+   LA LUPA
+   *(10 sep 2026)* El render a tamaño de pantalla. La mecánica y los
+   porqués están en `activarLupa`, en proyecto.js; aquí solo la caja.
+   ========================================================= */
+.lupa{
+  position:fixed; inset:0; z-index:200;
+  display:grid; place-items:center;
+  padding:clamp(10px,2vh,26px);
+  /* Sin scroll: la imagen cabe entera, así que no hay nada que recorrer.
+     `overflow:clip` por si acaso — un píxel de redondeo no puede sacar
+     una barra de scroll dentro de la capa. */
+  overflow:clip;
+  background:rgba(10,10,12,.96);
+  background:color-mix(in srgb, var(--void) 96%, transparent);
+  cursor:var(--cursor-reducir);
+}
+.lupa[hidden]{ display:none }
+.lupa__pista{ display:grid; place-items:center; max-width:100%; max-height:100% }
+.lupa__img{
+  display:block;
+  /* LA IMAGEN CABE ENTERA *(11 sep 2026, lo pidió Israel)*: la limitan el
+     ancho Y el alto de la ventana, así que se encoge hasta caber y nunca
+     se recorta. Antes iba a tamaño natural con la capa haciendo scroll, y
+     lo que se veía era la obra cortada por los bordes.
+
+     Y NUNCA AMPLIADA: `--ancho` son los píxeles reales del archivo, que
+     declara la ficha en `grande.ancho`. Con `width/height:auto` el
+     navegador coge el menor de los tres topes él solo. */
+  width:auto; height:auto;
+  max-width:min(94vw, var(--ancho, 1400px));
+  max-height:94svh;
+  border:1px solid var(--line);
+  cursor:auto;
+}
+.lupa__cerrar{
+  position:fixed; top:clamp(12px,2.4vh,28px); right:clamp(12px,2.4vh,28px);
+  z-index:1;
+  padding:.5em .8em;
+  font-size:calc(clamp(10px,1.1vw,12px) * var(--tipo)); letter-spacing:.12em;
+  color:var(--mute); background:var(--panel);
+  border:1px solid var(--line);
+  cursor:pointer;
+}
+.lupa__cerrar:hover{ color:var(--texto); border-color:var(--acento) }
+.lupa__cerrar:focus-visible{ outline:2px solid var(--acento); outline-offset:2px }
+
+/* Con la lupa abierta la página de debajo no se mueve. `peso.stop()` corta
+   la rueda y el táctil que pasan por Lenis; esto corta lo que no pasa por
+   él —la barra de scroll y las flechas del teclado—. */
+.sin-scroll{ overflow:hidden }
+
+/* El corto va A SANGRE, y aquí sí sale gratis: es una tira de 2,12:1,
+   que es la proporción que pide el ancho entero. Se sale de la caja
+   de la sección con márgenes negativos.
+
+   PERO CON TOPE. El archivo mide 1280 px de ancho; a sangre en un
+   monitor de 2560 se ampliaría al doble y se vería blando. El tope
+   deja que llene la pantalla en un portátil, que es donde se mira, y
+   se planta antes de estirarse.
+
+   `--vw` Y NO `100vw` *(11 sep 2026)*, y era el desborde de 8 px de la
+   sección 8: `100vw` incluye la barra de scroll, así que esta banda se
+   pasaba 9,5 px por cada lado y la página cogía scroll horizontal.
+   Medido apagando candidatos uno a uno, **era esta banda y solo esta**
+   —el Terminator es la única página con vídeo y la única que desbordaba,
+   1.269 contra 1.261 a 1280 px de ventana—. El diagnóstico que había en
+   el brief culpaba a `.pases__fija` y a `.siguiente__img`, y las dos eran
+   inocentes.
+
+   `--vw` lo publica `medirVentana` en comun.js, porque en CSS puro no se
+   puede: `100%` mide el contenedor, no la raíz. La reserva `100vw` deja
+   la página como estaba si el módulo no llega. */
+/* MÁS GRANDE *(4 dic 2026, lo pidió Israel: "que ocupe más el espacio")*:
+   de un tope de 1600 a casi el borde, a 10 px como los visores del
+   T-800, con tope en 1984 —1920 de vídeo más el marco—. Con el archivo
+   de 1280 eso es ampliar hasta 1,45× a 1920 de ventana: más blando. */
+.video{
+  position:relative;
+  --ancho-sangre:min(var(--vw, 100vw) - 20px, 1984px);
+  width:var(--ancho-sangre);
+  margin:clamp(30px,6vh,76px) calc((100% - var(--ancho-sangre)) / 2) 0;
+  border-block:1px solid var(--line);
+  overflow:hidden;
+  line-height:0;
+}
+/* LA PROPORCIÓN DEL VÍDEO, que la ficha declara y aquí solo se aplica.
+
+   Esto fue un recorte y desde el 10 sep 2026 ya no lo es. El derivado
+   traía heredadas las barras negras quemadas del master —1280×720 de
+   contenedor con 1280×604 de imagen— y esta regla las tapaba: arreglaba
+   lo que se veía y no lo que se descargaba. Ahora el recorte está hecho
+   en origen y el archivo mide 1280×606, todo imagen.
+
+   La regla se queda porque el marco tiene que medir ANTES de que el
+   vídeo cargue —va con `preload="none"`, y una caja de altura cero no
+   llega nunca al umbral del observador—. Y el valor no puede ser el
+   16/9 por defecto: el corto es 2,11:1 de verdad.
+
+   `cover` y no `contain` por el redondeo: con la proporción exacta del
+   archivo las dos hacen lo mismo, y ante medio píxel de diferencia
+   `cover` llena y `contain` deja una línea de fondo.
+
+   Y se escala el fotograma en vez de recortar el elemento porque la
+   barra de reproducción NATIVA se dibuja en su borde inferior:
+   recortando el elemento se recortaría también la barra. */
+/* Vídeo casi cuadrado *(18 dic 2026)*: el ancho lo limita el alto de la
+   pantalla, descontando el marco y sus dos líneas de datos. La clase la
+   pone proyecto.js solo por debajo de 1,4:1. */
+.video--alto{
+  --ancho-sangre:min(var(--vw, 100vw) - 20px, 1984px,
+                     (100svh - 150px) * var(--video-prop, 1));
+}
+.video video{
+  width:100%; height:auto; display:block;
+  aspect-ratio:var(--video-encuadre, 16 / 9);
+  object-fit:cover;
+}
+
+/* EL MARCO DEL CORTO *(3 dic 2026, Israel eligió la C de tres)*: cuatro
+   escuadras ámbar y una línea de datos arriba y otra abajo, como el
+   monitor de una sala de montaje. Las escuadras son las de la ventana de
+   render de la pantalla de carga, así que la página y la entrada a la web
+   hablan el mismo idioma.
+
+   TODO VIVE EN EL AIRE ALREDEDOR DEL VÍDEO, nada encima de la imagen: el
+   relleno de `.video__marco` es justo lo que deja sitio a las escuadras
+   —que se salen 7 px de la esquina del vídeo hacia fuera— y a los datos.
+   Encima de la obra no va nada (sección 4), y además la barra nativa se
+   dibuja en el borde de abajo del vídeo. */
+.video__marco{ padding:clamp(10px,1.2vw,16px) clamp(14px,2.2vw,32px) }
+.video__datos{
+  display:flex; justify-content:space-between; gap:16px;
+  font-size:calc(10px * var(--tipo)); letter-spacing:.2em;
+  line-height:1.2;
+  color:var(--mute);
+  padding-bottom:clamp(9px,1vw,13px);
+}
+.video__lienzo + .video__datos{ padding:clamp(9px,1vw,13px) 0 0 }
+.video__tc{ color:var(--acento); font-variant-numeric:tabular-nums }
+.video__lienzo{ position:relative }
+.video__esq{
+  position:absolute; width:18px; height:18px;
+  border:0 solid var(--acento);
+  pointer-events:none;
+}
+.video__esq--ni{ top:-7px;    left:-7px;  border-top-width:1.5px;    border-left-width:1.5px }
+.video__esq--nd{ top:-7px;    right:-7px; border-top-width:1.5px;    border-right-width:1.5px }
+.video__esq--si{ bottom:-7px; left:-7px;  border-bottom-width:1.5px; border-left-width:1.5px }
+.video__esq--sd{ bottom:-7px; right:-7px; border-bottom-width:1.5px; border-right-width:1.5px }
+/* En un teléfono la línea de arriba no cabe entera: se queda el título. */
+@media (max-width:560px){
+  .video__datos span + span:not(.video__tc):not(#video-dur){ display:none }
+}
+
+/* =========================================================
+   EL DESGLOSE POR PASES
+   La sección que justifica que esta página exista, y la que peor
+   estaba: dos assets compartiendo fila en dos cuadros de 300 px con
+   la botonera debajo, apagada y pequeña. El rifle se veía a 260 px.
+
+   Ahora CADA ASSET ES UN ACTO Y OCUPA SU PANTALLA. Se llega, se tiene
+   la pieza delante grande, y los cuatro pases están al lado y a la
+   altura de los ojos en vez de enterrados en un pie.
+
+   Y se para con aire, no enganchando el scroll: la sección 5 dice
+   "Scroll libre, no enganchado. Enganchar quita control al visitante
+   y en portátiles con trackpad se pelea con el gesto". Lo que hace
+   que te pares es que no haya nada más en la pantalla.
+   ========================================================= */
+.pases__lista{
+  display:grid;
+  gap:clamp(80px,16vh,190px);
+  margin-top:clamp(24px,5vh,60px);
+}
+/* CADA PIEZA ES UN ACTO, TAMBIÉN CUANDO ESTÁ SOLA *(7 sep 2026, lo pidió
+   Israel)*. Hasta hoy, fuera del tren esto era una rejilla de dos
+   columnas —el panel a un lado con la botonera en vertical, la pieza al
+   otro—, y eso dejaba la obra descentrada y el pie leyéndose como la
+   ficha de un catálogo.
+
+   La puesta en escena buena ya estaba escrita: era la de la CARTA
+   APARCADA del tren. Lo que se hizo ese día no fue diseñar nada nuevo,
+   fue sacarla de `.pases--tren` para que valiera en los dos sitios.
+
+   Y ESO ES LO QUE HA ACABADO SOSTENIENDO LA PÁGINA *(10 sep 2026)*: al
+   retirarse el tren, esta composición dejó de ser «lo que ven las
+   páginas sin abanico» y pasó a ser la única que hay, en las cuatro. Si
+   aquel día se hubiera dejado dentro del tren, quitarlo habría dejado
+   el desglose en la rejilla de dos columnas de antes.
+
+   Merece la pena verlo al revés, que es la lección: lo que salvó el
+   desglose no fue el gesto caro, fue haber sacado la composición del
+   sitio donde solo la veía una página.
+
+   La caja vive en `.visor__pieza` y no en `.visor` porque ese
+   envoltorio intermedio era lo que giraba con el tren montado. Ya no
+   gira nada, pero se queda: es lo que centra la columna, y quitarlo
+   sería mover la composición aprobada para ahorrar un div. */
+.visor__pieza{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:clamp(14px,2.2vh,24px);
+}
+/* EL RÓTULO VA ARRIBA, sobre la obra *(7 sep 2026, lo pidió Israel)*.
+   Estaba debajo y pegado a la botonera, en un solo bloque, y eso hacía
+   dos cosas mal: el nombre llegaba después de la pieza que nombra, y se
+   leía como la etiqueta del control en vez de como el título del acto.
+
+   Es el índice y el nombre en una fila, del ancho de su contenido y
+   centrado sobre la pieza. */
+.visor__panel{
+  display:flex;
+  align-items:baseline;
+  gap:clamp(10px,1.4vw,18px);
+}
+.visor__indice{ color:var(--acento); font-size:calc(10px * var(--tipo)); letter-spacing:.24em }
+.visor__nombre{
+  font-family:var(--mono); font-weight:500;
+  font-size:calc(clamp(19px,2.1vw,30px) * var(--tipo));
+  line-height:1.14;
+  letter-spacing:-.01em;
+  text-transform:none;
+  color:var(--texto);
+}
+
+/* Las cuatro imágenes APILADAS en el mismo cuadro, cruzando la
+   opacidad. No se sustituye el `src`: eso parpadea mientras decodifica
+   y recalcula la caja, y el requisito del brief es que no salte nada.
+
+   El tope es de ALTURA y no de anchura: la pieza tiene que caber en la
+   pantalla entera, que es lo que hace que te pares en ella.
+
+   EL MARCO TOMA LA FORMA DE LA OBRA *(10 sep 2026, lo pidió Israel)*, y
+   ya no es un cuadrado. Era cuadrado porque las únicas piezas que lo
+   veían fuera del tren eran cuadradas —el reloj y las sillas—; las que
+   no lo son vivían dentro del tren, que les daba un marco común medido
+   por JavaScript. Retirado el tren, el cuadrado se quedó solo, y con él
+   el rifle dibujándose a 900 × 439 dentro de un recuadro con filete de
+   900 × 900: la mitad del alto vacía y rodeada de línea. La espada, al
+   revés, en 175 px de ancho de los 900.
+
+   `--enc-w` y `--enc-h` son los píxeles reales del derivado, y los
+   escribe `proyecto.js` desde la ficha. Los CUATRO PASES DE UNA PIEZA
+   MIDEN LO MISMO —comparten `caja=` en derivados.ps1—, así que basta
+   una proporción por pieza y el `object-fit:contain` de las capas pasa
+   a ser un encaje exacto en vez de un apaño.
+
+   LA CUENTA DEL ANCHO, que es donde está el truco: el marco se lleva el
+   menor de tres topes —lo que da la columna, los 900 px de siempre, y
+   el ancho que hace que la ALTURA llegue justo a 74svh—. Ese tercero es
+   el que sustituye al viejo tope de altura, y hace falta porque con
+   `aspect-ratio` puesto la altura ya no se puede limitar a mano sin
+   romper la forma de la caja: limitando el ancho, la altura la calcula
+   sola el navegador. De ahí que una pieza vertical como la calavera
+   salga a 668 × 924 en vez de a 900 × 900 — más alta y sin bandas.
+
+   SE DECLARA EN LA FICHA Y NO SE LEE DEL ARCHIVO, al revés de lo que
+   hacía el tren. Allí se podía leer del propio `naturalWidth` porque
+   había un `medir`/`remedir` que volvía a pasar cuando las imágenes
+   cargaban; aquí no hay ese bucle, las capas van con `loading="lazy"`,
+   y el cuadro lleva encima la cortina conducida por scroll — o sea que
+   **tiene que medir antes de tener contenido**, que es la regla del
+   brief. Es exactamente el caso de `videoEncuadre`, y se resuelve
+   igual. El número no hay que adivinarlo: `derivados.ps1` lo imprime
+   al lado de cada archivo cada vez que se ejecuta. */
+.visor__cuadro{
+  position:relative;
+  --enc-w:1;
+  --enc-h:1;
+  aspect-ratio:var(--enc-w) / var(--enc-h);
+  width:min(100%, 900px, calc(74svh * var(--enc-w) / var(--enc-h)));
+  border:1px solid var(--line);
+  /* `clip` y no `hidden`: la pila de dentro lleva una animación
+     conducida por el scroll, y `hidden` haría de este cuadro un
+     contenedor de scroll contra el que esa animación mediría su
+     recorrido — con lo que no se movería nunca. El mismo motivo que en
+     `.palabra`, donde está explicado entero. */
+  overflow:clip;
+}
+/* La pila existe para separar el revelado de las capas. El revelado
+   `escala` recorta y escala a los HIJOS del elemento observado; sin
+   esta capa intermedia caería sobre cada `.visor__capa` y su
+   `transition` de opacidad —la que cruza de un pase a otro— quedaría
+   machacada por la del revelado. Se vería al pulsar Wireframe: en vez
+   de cruzarse, saltaría. */
+.visor__pila{ position:absolute; inset:0 }
+.visor__capa{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:contain;
+  opacity:0;
+  transition:opacity .32s var(--curva);
+  -webkit-user-drag:none; user-select:none;
+}
+.visor__capa--activa{ opacity:1 }
+
+/* EL BEAUTY NO SE APAGA NUNCA: es el fondo de la pila.
+
+   *(28 ago 2026)* Sin esto, al cambiar de pase se veía el fondo de la
+   página a través de la pieza durante un instante. El motivo es que un
+   fundido cruzado no es opaco por el medio: si una capa va de 1 a 0 y
+   la otra de 0 a 1, a mitad de camino las dos están al 50% y lo que
+   sale es 0,5 + 0,5·0,5 = 75% — falta un cuarto, y por ese cuarto se ve
+   lo que hay detrás. No es un fallo de tiempos: es aritmética, y por
+   eso no se arregla acortando la transición.
+
+   Dejando el beauty siempre encendido debajo, los otros tres cruzan
+   SOBRE una base opaca y el hueco no existe. Los cuatro pases son
+   imágenes completas y opacas, así que el de arriba tapa el beauty del
+   todo — no se ve mezcla, se ve el pase.
+
+   Va después de `--activa` a propósito: misma especificidad, gana el
+   último, y así el JS puede seguir poniendo y quitando la clase al
+   beauty sin que pase nada. */
+.visor__capa--fondo{ opacity:1 }
+
+/* ---- La pieza destacada ---------------------------------
+   *(3 dic 2026)* Los actos del T-800: presentación, turntable y rig.
+
+   SIN MARCO: traen alfa, y el robot tiene que estar de pie en la página
+   sobre su círculo de luz, no metido en una caja con filete. Y MÁS
+   GRANDES que una pieza del desglose —hasta 80svh de alto y 1180 de
+   ancho, contra 74svh y 900—, porque aquí la pieza es el capítulo
+   entero. El busto, que es el visor de siempre, sí lleva su marco. */
+.visor__cuadro--libre{
+  border:0;
+  width:min(100%, 1180px, calc(min(80svh, 100svh - 230px) * var(--enc-w) / var(--enc-h)));
+}
+.acto__img, .alfa{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:contain;
+  display:block;
+  -webkit-user-drag:none; user-select:none;
+}
+/* El `<video>` de verdad: reproduce, pero no se ve. Lo pinta el lienzo. */
+.alfa__fuente{
+  position:absolute; width:1px; height:1px;
+  opacity:0; pointer-events:none;
+}
+/* LO QUE TOCA EL BORDE DE ABAJO SE DISUELVE, no se corta en recto: el
+   busto va cortado por la cintura y en el clip de la mandíbula los
+   hombros salen del cuadro. El último 15%, como pide el LEEME. En la pila
+   y no en el cuadro: el cuadro lleva la cortina del scroll en
+   `clip-path`, y las dos cosas no se pisan. */
+.visor__cuadro--fundido .visor__pila{
+  -webkit-mask-image:linear-gradient(to bottom, #000 85%, transparent);
+  mask-image:linear-gradient(to bottom, #000 85%, transparent);
+}
+
+/* LA BOTONERA VA EN FILA, bajo la pieza y cruzando el pie entero.
+
+   Aquí ponía lo contrario —"en columna y no en fila: cuatro pases
+   apilados con su filete se leen como un panel de control; en fila y
+   debajo de la imagen se leían como un pie de tabla"— y ese argumento
+   valía cuando la columna estaba AL LADO de la obra, a la altura de los
+   ojos. Con la pieza centrada y el pie debajo ya no hay columna donde
+   ponerla, y el propio tren la había pasado a fila hace días por una
+   razón que también vale aquí: en columna mide 176 px de alto, que
+   sumados al nombre son 249 px robados a la imagen.
+
+   Lo que la salva de leerse como un pie de tabla es que va compacta y
+   centrada bajo la obra, no cruzando la página de lado a lado: cuatro
+   botones repartidos en 900 px son una tabla; en 360 son un mando.
+
+   *(7 sep 2026)* Ya no cuelga del panel del nombre —ese se subió encima
+   de la pieza—, así que el ancho se lo pone ella. */
+/* LOS BOTONES, MÁS GRANDES *(13 sep 2026, lo pidió Israel)*. Heredaban
+   los 11 px de `.mono`; ahora llevan los suyos, 14 —15,4 con `--tipo`—.
+   El tope del ancho sube en la misma proporción, de 360 a 470: si no, las
+   cuatro columnas iguales se quedan estrechas para "Wireframe". Sigue
+   siendo un mando compacto bajo la obra, no una fila de tabla. */
+.visor__mando{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:1fr;
+  width:min(100%, 470px);
+  border:1px solid var(--line);
+  font-size:calc(14px * var(--tipo));
+}
+.visor__mando button{
+  padding:11px 6px;
+  text-align:center;
+  color:var(--mute);
+  cursor:pointer;
+  transition:color .3s, background .3s;
+}
+.visor__mando button + button{ border-left:1px solid var(--line) }
+.visor__mando button span{ display:inline-block }
+.visor__mando button:hover{ color:var(--texto) }
+/* EN UN TELÉFONO NO CABEN A 15,4 PX. La botonera ocupa todo el ancho, y
+   medido a 390 px "Wireframe" llenaba su columna al píxel —83 de 83—; a
+   360, los cuatro. Aquí bajan a 12 —13,2 con `--tipo`, que sigue siendo
+   más que los 12,1 de antes— y se quita relleno lateral, que es lo que
+   sobraba. */
+@media (max-width:480px){
+  .visor__mando{ font-size:calc(12px * var(--tipo)) }
+  .visor__mando button{ padding-inline:3px }
+}
+.visor__mando button[aria-pressed='true']{
+  color:var(--acento);
+  background:color-mix(in srgb, var(--acento) 10%, transparent);
+}
+
+/* =========================================================
+   EL TELÓN DE CIERRE
+   Encadenado en bucle. No hay enlace de vuelta al índice aquí: el de
+   volver está arriba, y abajo lo que toca es seguir.
+
+   A sangre y del tamaño de media pantalla. Antes era un título mediano
+   con una miniatura al lado, encima del pie: no cerraba nada y no
+   invitaba a nada. Es el último gesto de la página y el único destino
+   que ofrece, así que tiene que pesar como la portada de la que viene.
+   ========================================================= */
+.siguiente{ margin-top:clamp(100px,17vh,210px) }
+.siguiente__caja{
+  position:relative;
+  min-height:clamp(340px, 62svh, 620px);
+  display:flex; align-items:flex-end;
+  border-block:1px solid var(--line);
+  overflow:hidden;
+  isolation:isolate;
+}
+.siguiente__img{
+  position:absolute; inset:0; z-index:-2;
+  width:100%; height:100%;
+  object-fit:cover; object-position:var(--foco, 50% 50%);
+  /* Apagada en reposo y encendiéndose al pasar el ratón, no al revés:
+     es la misma regla que el carrusel de la home. La pieza que estás
+     mirando no puede apagarse porque retires el ratón. */
+  filter:brightness(.40) saturate(.78);
+  transform:scale(1.02);
+  transition:filter .8s var(--curva), transform 1.3s var(--curva);
+}
+.siguiente__velo{
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(to top,
+    color-mix(in srgb, var(--fondo) 82%, transparent) 0%,
+    transparent 62%);
+}
+/* El aire lateral es el del sitio, pero el vertical NO puede serlo:
+   `--lateral` crece hasta 440 px en un monitor de 2560 —es media
+   diferencia entre la ventana y la retícula de 1680—, y aplicado
+   también arriba y abajo estiraba la banda a 983 px de alto por
+   puro relleno. */
+.siguiente__texto{
+  position:relative;
+  padding:clamp(34px,6vh,78px) var(--lateral);
+  display:grid; gap:10px;
+}
+.siguiente__titulo{
+  font-family:var(--mono); font-weight:500;
+  font-size:calc(clamp(28px,5.4vw,70px) * var(--tipo));
+  line-height:1.03;
+  letter-spacing:-.02em;
+  transition:color .4s;
+  text-shadow:0 2px 30px color-mix(in srgb, var(--fondo) 70%, transparent);
+}
+.siguiente__enlace{ display:contents }
+.siguiente__enlace:hover .siguiente__titulo{ color:var(--acento) }
+.siguiente__enlace:hover .siguiente__img{
+  filter:brightness(.62) saturate(.95);
+  transform:scale(1.055);
+}
+
+/* ---- Pie ------------------------------------------------ */
+.pie{
+  display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap;
+  margin:clamp(70px,11vh,140px) var(--lateral) 0;
+  padding:20px 0 clamp(40px,6vh,70px);
+  border-top:1px solid var(--line);
+  color:var(--mute);
+}
+.pie a{ transition:color .3s }
+.pie a:hover{ color:var(--acento) }
+
+/* =========================================================
+   LA ESCENA · CONDUCIDA POR EL SCROLL
+   *(27 ago 2026, la misma tarde)*
+
+   POR QUÉ SE CAMBIA EL MECANISMO ENTERO. La página tenía revelados
+   —22— y disparaban, y aun así Israel dijo, con razón, que no había ni
+   una animación. No estaba equivocado: **se disparaban tan pronto que
+   se acababan antes de que llegara a mirarlas.**
+
+   Medido en el cuadro del rifle, 900 px de alto en una ventana de
+   1249: el observador pedía un 12% de intersección con el borde de
+   abajo encogido otro 12%, así que saltaba con el borde superior de la
+   caja **al 79% de la pantalla** —la pieza asomando por abajo y aún sin
+   verse— y con su centro **al 115%**, o sea fuera. El revelado duraba
+   1,5 s, que a un ritmo de scroll normal son **1350 px recorridos**:
+   más de una pantalla. Cuando la pieza llegaba a donde se mira, la
+   animación había terminado hacía rato. Para quien lo ve, eso es
+   exactamente lo mismo que no existir.
+
+   Y hay un segundo problema, más de fondo: eran animaciones de
+   DISPARO. Se lanzan y van por su cuenta. Si scrolleas deprisa, te las
+   pierdes; si paras, siguen; si subes, ya no vuelven.
+
+   AHORA LAS CONDUCE EL SCROLL. `animation-timeline: view()`, nativo,
+   sin librerías y sin build. Cada pieza avanza su animación según su
+   posición en la pantalla: si paras, se para; si subes, retrocede. Es
+   imposible llegar tarde, porque el instante en que la miras ES el
+   instante en que está ocurriendo.
+
+   LA REGLA DE LOS RANGOS, que es lo que arregla el fallo de arriba:
+   `cover 0%` es el momento exacto en que el borde de arriba de la
+   pieza toca el borde de abajo de la ventana, y `cover 50%` es el
+   momento exacto en que su centro coincide con el centro de la
+   ventana. Los dos son independientes del tamaño de la pieza y de la
+   ventana. Así que **"empieza al asomar y termina al quedar centrada"
+   se escribe `cover 0%` → `cover 50%`** y vale igual para el rifle que
+   para una fila de la ficha técnica.
+
+   EL ESCALONADO NO SON MILISEGUNDOS, son tramos del recorrido: cada
+   palabra de un título entra un 4% de recorrido después que la
+   anterior. Sale de `--i`, que lo escribe el JS.
+
+   QUÉ PASA DONDE NO SE SOPORTA: nada. El contenido se ve, quieto. Todo
+   lo de aquí abajo vive dentro de un `@supports`, y el estado
+   "escondido" solo existe dentro de los fotogramas clave — así que un
+   navegador que no entienda `view()` no puede dejar la página en
+   blanco, que es el riesgo real de atar el contenido a una animación.
+
+   Y NO SE ENGANCHA EL SCROLL. La sección 5 lo prohíbe y sigue vigente:
+   lo que hace que te pares en una pieza es que ocupe la pantalla y no
+   haya nada más en ella, no que el navegador te frene.
+
+   LA PORTADA NO ENTRA AQUÍ. Está en pantalla desde que carga la
+   página, así que no hay scroll que pueda conducirla: conserva su
+   revelado de disparo, que es lo suyo. Arriba se dispara, abajo se
+   conduce.
+   ========================================================= */
+
+/* Una caja por palabra —la que recorta— y otra dentro —la que se
+   mueve—. Hacen falta las dos: un elemento no puede recortarse a sí
+   mismo y desplazarse a la vez.
+
+   El `padding`/`margin` de abajo no es relleno: sin él, `overflow`
+   corta las colas de las jotas y las ges. */
+/* La letra se LEVANTA desde detrás de la línea base, girando sobre su
+   pie como si se pusiera de pie. Antes subía en bloque por palabra y
+   quedaba correcto y muerto; girando, cada letra tiene volumen y la
+   frase entera se lee como una onda que la cruza.
+
+   El giro necesita la perspectiva en la caja de la palabra, un nivel
+   por encima de lo que gira. Es la misma regla del carrusel y del tren,
+   por tercera vez: puesta más arriba, Chrome aplana la cadena y el
+   `rotateX` sale sin división de perspectiva — la letra se aplasta en
+   vertical en vez de tumbarse. */
+.letra{
+  display:inline-block;
+  transform-origin:50% 100%;
+}
+.palabra{
+  display:inline-block;
+  perspective:620px;
+  /* `clip` Y NO `hidden`, y no es cosmética: `overflow:hidden` convierte
+     al elemento en CONTENEDOR DE SCROLL, y `animation-timeline: view()`
+     resuelve contra el contenedor de scroll más cercano. Con `hidden`,
+     la palabra de dentro medía su recorrido contra su propia caja de
+     una línea —que no scrollea— y la línea de tiempo nacía muerta: la
+     animación se quedaba fija en su último fotograma y no se movía
+     jamás. Se veía como que los títulos no estaban animados.
+
+     `clip` recorta igual y NO crea contenedor de scroll. Quien cambie
+     esto de vuelta a `hidden` romperá los títulos sin ningún error en
+     consola. Vale lo mismo para `.visor__cuadro`. */
+  overflow:clip;
+  vertical-align:bottom;
+  padding-bottom:.18em;
+  margin-bottom:-.18em;
+}
+
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+
+    /* La cortina. Descubre de arriba abajo. */
+    @keyframes esc-cortina{
+      from{ clip-path:inset(0 0 100% 0) }
+      to  { clip-path:inset(0 0 0 0) }
+    }
+    /* Lo de dentro de la cortina, que se posa mientras ella abre. Es
+       lo que separa "se descubre una imagen" de "te la enseñan": si el
+       interior no se mueve, la cortina se lee como una persiana. */
+    @keyframes esc-interior{
+      from{ transform:scale(1.10) translateY(-2.5%) }
+      to  { transform:none }
+    }
+    /* La letra, que se levanta desde detrás de la línea base girando
+       sobre su pie. La opacidad acompaña al último tramo del giro y no
+       al principio: apareciendo desde cero se lee como un fundido con
+       un giro encima; entrando ya visible desde detrás de la máscara,
+       se lee como que la letra estaba ahí tumbada. */
+    @keyframes esc-letra{
+      from{ transform:translateY(92%) rotateX(-78deg); opacity:.25 }
+      60% { opacity:1 }
+      to  { transform:none; opacity:1 }
+    }
+    /* El texto corriente. 46 px y no 28: en una ventana de 1249 px, 28
+       son un cuarto de centímetro y no se leen como movimiento. */
+    @keyframes esc-sube{
+      from{ opacity:0; transform:translateY(46px) }
+      to  { opacity:1; transform:none }
+    }
+    @keyframes esc-filete{
+      from{ scale:0 1 }
+      to  { scale:1 1 }
+    }
+
+    /* El enganche común. Sin `animation-duration`: con una línea de
+       tiempo de scroll la duración es `auto` y la marca el rango. Si se
+       le pone una duración en segundos, vuelve a ser una animación de
+       disparo con otro nombre. */
+    .seccion__numero,
+    .obra__rotulo,
+    .seccion__titulo .letra,
+    .seccion__filete,
+    .seccion__entrada,
+    .dato,
+    .credito,
+    .galeria__pieza,
+    .video,
+    .visor__pila,
+    .visor__indice,
+    .visor__nombre,
+    .visor__cuadro,
+    .siguiente__caja,
+    .siguiente__pie,
+    .siguiente__titulo .letra{
+      animation-fill-mode:both;
+      animation-timeline:view();
+    }
+
+    /* ---- El rótulo del capítulo ---------------------------
+       El número entra primero, las palabras del título una a una
+       detrás, y el filete se traza en paralelo. Es la parte que Israel
+       señaló por su nombre: hasta ahora "Desglose por pases" aparecía
+       y punto. */
+    .seccion__numero,
+    .obra__rotulo{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 1%;
+      animation-range-end:cover 22%;
+    }
+    /* EL TÍTULO TERMINA DE ENTRAR MUY PRONTO, y es a propósito: al 33%
+       del recorrido, o sea con el rótulo todavía a dos tercios de la
+       pantalla. Antes acababa al 48%, que es justo cuando queda
+       centrado — y entonces la obra ya estaba llegando y el título aún
+       se estaba montando. Se lee a medias, que es peor que no animarlo.
+
+       Lo que NO se recorta es el movimiento: la onda sigue cruzando
+       toda la frase, solo que en menos scroll. El paso por letra es de
+       0,9% y cada una tarda un 16%, así que hay siempre seis o siete
+       letras en el aire a la vez. Eso es lo que se lee como fluidez —
+       no la duración, sino cuántas se están moviendo juntas. */
+    .seccion__titulo .letra{
+      animation-name:esc-letra;
+      animation-timing-function:cubic-bezier(.28,.52,.22,1);
+      animation-range-start:cover calc(2% + var(--i, 0) * 0.9%);
+      animation-range-end:cover calc(18% + var(--i, 0) * 0.9%);
+    }
+    /* El filete y la entrada van detrás del título pero también
+       recortados: si el título acaba al 33% y el filete al 50%, el
+       capítulo sigue montándose después de estar leído. */
+    .seccion__filete{
+      transform-origin:left center;
+      animation-name:esc-filete;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 8%;
+      animation-range-end:cover 34%;
+    }
+    .seccion__entrada{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 10%;
+      animation-range-end:cover 38%;
+    }
+
+    /* ---- La ficha técnica --------------------------------- */
+    .dato{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover calc(4% + var(--i, 0) * 5%);
+      animation-range-end:cover calc(40% + var(--i, 0) * 5%);
+    }
+    .credito{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 8%;
+      animation-range-end:cover 44%;
+    }
+
+    /* ---- La obra -----------------------------------------
+       Empieza al asomar por abajo y termina justo antes de quedar
+       centrada. La cortina va lineal —una cortina que acelera se nota—
+       y el interior se posa con curva, un tramo más largo, para que
+       siga asentándose un instante después de que la cortina abra.
+
+       La cortina va en la CAJA y el movimiento en lo de DENTRO, nunca
+       al revés: la caja es el sujeto que mide la línea de tiempo, y
+       moverla es moverle el suelo a su propia animación. `clip-path`
+       no mueve la caja; `transform` sí la tocaría. */
+    .galeria__pieza,
+    .video,
+    .visor__cuadro{
+      animation-name:esc-cortina;
+      animation-timing-function:linear;
+      animation-range-start:cover 0%;
+      animation-range-end:cover 46%;
+    }
+    .visor__pila{
+      animation-name:esc-interior;
+      animation-timing-function:cubic-bezier(.34,.22,.22,1);
+      animation-range-start:cover 0%;
+      animation-range-end:cover 56%;
+    }
+
+    /* ---- El panel del asset -------------------------------
+       Llega DESPUÉS de la pieza, y no por un retardo escrito: el panel
+       va DEBAJO del cuadro, así que asoma por la pantalla cuando la
+       obra ya lleva 900 px descubriéndose. Los rangos de aquí abajo
+       solo terminan de separarlos.
+
+       *(7 sep 2026)* Esto era más fino cuando el panel iba al lado: el
+       argumento de entonces —"los dos centrados en la misma fila, el
+       borde de arriba del cuadro asoma 350 px antes"— dependía de la
+       diferencia de altura entre los dos. Ahora la separación es de
+       orden, no de altura, y el escalonado sale reforzado.
+
+       LA BOTONERA NO SE ANIMA *(7 sep 2026, lo paró Israel)*. Aquí
+       ponía lo contrario: "los cuatro pases entran uno detrás de otro,
+       es lo que convierte cuatro botones en una invitación a
+       pulsarlos". Puesto y mirado, no invita: **los botones son un
+       control, y un control a medio aparecer se lee como que la página
+       no ha terminado de cargar.** Cada uno arrancaba cuatro puntos de
+       recorrido después que el anterior, así que había una franja en la
+       que estaban Beauty y Wireframe y todavía no Checker, y para verlos
+       los cuatro había que seguir bajando.
+
+       La diferencia con el resto de la página es lo que lo decide: un
+       rótulo o una obra son cosas que se MIRAN, y ahí el escalonado es
+       el gesto. Un botón es una cosa que se PULSA, y tiene que estar
+       entero desde que se ve. Por eso se van los dos —el de los botones
+       y el del marco, que existía solo para acompañarlos— y se quedan
+       el índice y el nombre, que son texto. */
+    .visor__indice{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 4%;
+      animation-range-end:cover 38%;
+    }
+    .visor__nombre{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 9%;
+      animation-range-end:cover 43%;
+    }
+    /* ---- El telón de cierre ------------------------------- */
+    .siguiente__caja{
+      animation-name:esc-cortina;
+      animation-timing-function:linear;
+      animation-range-start:cover 2%;
+      animation-range-end:cover 44%;
+    }
+    .siguiente__pie{
+      animation-name:esc-sube;
+      animation-timing-function:cubic-bezier(.32,.24,.24,1);
+      animation-range-start:cover 18%;
+      animation-range-end:cover 48%;
+    }
+    /* El telón de cierre puede permitirse ir más tarde y más despacio
+       que un rótulo de capítulo: detrás no viene obra a la que llegar,
+       viene el final de la página. */
+    .siguiente__titulo .letra{
+      animation-name:esc-letra;
+      animation-timing-function:cubic-bezier(.28,.52,.22,1);
+      animation-range-start:cover calc(20% + var(--i, 0) * 0.8%);
+      animation-range-end:cover calc(40% + var(--i, 0) * 0.8%);
+    }
+  }
+}
+
+/* =========================================================
+   EL TREN DEL DESGLOSE, RETIRADO
+   *(10 sep 2026, lo pidió Israel)* Aquí vivía todo lo que colgaba de
+   `.pases--tren`: la pista pegada de varias pantallas, el abanico de
+   cartas, el vuelo de la elegida, el papel que se comba en cinco tiras
+   y el marco común de todas las cartas.
+
+   Se va de las CUATRO páginas. El motivo es de lectura: dentro de la
+   pista el scroll no bajaba la página, alimentaba una animación, y el
+   visitante que baja quiere que la página baje. «Que fluya sin más.»
+
+   LO QUE SE VE AHORA ES LA LISTA DE ARRIBA, la de `.pases__lista` y
+   `.visor__pieza`, que ya era la composición buena desde el 7 sep 2026
+   —rótulo, obra grande y los cuatro pases en fila— porque ese día se
+   sacó de aquí precisamente para que valiera con una pieza sola. No
+   hay nada que rediseñar: lo que se quita es el movimiento, no la
+   puesta en escena.
+
+   Y CON ELLO SE VAN, sin que haga falta tocarlas: `--ancho-vagon`,
+   `--alto-vagon`, `--tramos`, `--tiras`, `--capa`, `--luz`, `--giro`,
+   `--esc`, `--px/--py/--pz`, las clases `.tira`, `.visor__hoja`,
+   `.visor__cuadro--hoja`, `.visor--frente` y `.pases--recorrida`. El
+   `.pases__fija` del HTML se queda, pero ya no lo toca ninguna regla:
+   es un div sin estilos, y ahí muere el desborde de 8 px de su `100vw`.
+
+   El argumento entero está en `docs/pagina-de-proyecto.md` y el código,
+   en el commit anterior a este.
+   ========================================================= */
+/* ---- Estrecho -------------------------------------------
+   Sin probar en un aparato real, como todo el resto de la web. */
+
+/* El visor ya viene apilado de serie, así que aquí solo queda soltarle
+   el tope al cuadro: en un teléfono la pieza se lleva el ancho entero.
+
+   ESTE BLOQUE NO SE APLICABA. Ponía `@media@media`, que no es una media
+   query válida, así que el navegador se comía la regla entera sin decir
+   ni una palabra en consola — y el visor se quedaba en dos columnas en
+   estrecho desde que existen estas páginas. Se ve al mirarlo a 390 px,
+   no leyendo el CSS.
+
+   EL TOPE DE ANCHO YA NO HAY QUE SOLTARLO *(10 sep 2026)*: desde que el
+   marco toma la forma de la obra, el ancho es un `min()` de tres topes
+   y en un teléfono gana `100%` por goleada — los 900 px no llegan a
+   pintar. Lo que se afloja aquí es el tope de ALTURA, de 74svh a 96: en
+   un teléfono la pieza es lo único que hay en la pantalla, así que se le
+   puede dar casi toda.
+
+   AFLOJARLO, NO QUITARLO, y esto se probó al revés primero. Poniendo
+   `width:100%` a secas desaparece el tope de altura, y entonces una
+   pieza como la espada —0,19:1— se estira hasta donde le pida su
+   proporción: medido en una probeta de 390 px, **331 × 1.704**, más de
+   dos pantallas de alto para un solo prop. Con el 96svh se queda en
+   157 × 810, que es alta pero cabe de una vez. Las demás ni se enteran:
+   a 390 px ganan el `100%` igual. */
+@media (max-width: 960px){
+  .visor__pieza{ gap:clamp(18px,3vh,28px) }
+  .visor__cuadro{ width:min(100%, calc(96svh * var(--enc-w) / var(--enc-h))) }
+  /* Aquí la botonera sí cruza entera: en 390 px no hay "de lado a lado
+     de la página", hay un solo ancho y es el de la obra. */
+  .visor__mando{ width:100% }
+  /* Los actos del T-800 no pueden tomar el 96svh del visor: llevan rótulo
+     arriba y, el turntable, botonera abajo, y tienen que caber los tres. */
+  .visor__cuadro--libre{ width:min(100%, calc(min(86svh, 100svh - 210px) * var(--enc-w) / var(--enc-h))) }
+}
+
+/* LA PORTADA DEJA DE RECORTAR EN VERTICAL. Un render de 21:16 dentro de
+   una pantalla de teléfono —casi 1:2— pierde media imagen por los
+   lados si va de `cover`. En estrecho vuelve a comportarse como antes:
+   la imagen entera con su proporción, y el título debajo. Se pierde el
+   golpe de la portada a sangre, pero enseñar medio render es peor.
+
+   `--encuadre` lo declara la ficha y por eso sigue existiendo: en
+   ancho manda `--anclaje` y en estrecho manda esto. */
+@media (max-width: 700px){
+  /* Y de paso se acaba la pista: en un teléfono, dos pantallas de
+     scroll para que una imagen encoja son dos pantallas en las que no
+     pasa nada. La escena vuelve a medir lo que mide. */
+  .portada{ height:auto; min-height:0 }
+  .portada__fija{
+    position:static; height:auto; min-height:0;
+    display:block; overflow:visible;
+  }
+  .portada__grupo{
+    position:static;
+    display:block;
+    transform:none; opacity:1;
+  }
+  .portada__lienzo{
+    position:relative; inset:auto;
+    aspect-ratio:var(--encuadre, 16 / 9);
+  }
+  .portada__velo, .portada__cue{ display:none }
+  .portada__texto{ opacity:1 }
+  .portada__salida{ padding-bottom:clamp(16px,3vh,26px); opacity:1 }
+  /* Y sin solape: en estrecho no hay pista contra la que solapar. */
+  .portada + .seccion{ margin-top:0; padding-top:clamp(40px,6vh,80px) }
+  .portada__texto{ padding-top:clamp(20px,4vh,34px) }
+  .proyecto__titulo{ text-shadow:none; max-width:none }
+  .proyecto__categorias li{ background:none }
+  .volver{ backdrop-filter:none; background:none; border-color:var(--line) }
+}
+
+/* El contenido pasa por delante del suelo de puntos. Misma regla que
+   `.capitulo` en la home.
+
+   LA BARRA NO ENTRA AQUÍ, y estaba entrando: esta regla la declaraba
+   `position:relative` con la misma especificidad que el `position:fixed`
+   de arriba y, al ir después, ganaba. La barra llevaba desde que existen
+   estas páginas sin quedarse fija —se iba con el scroll— y además
+   ocupaba sitio en el flujo, así que empujaba la página 58 px hacia
+   abajo: la portada a pantalla completa empezaba por debajo del borde y
+   se salía por el otro. No hacía falta para el suelo de puntos, que ya
+   tiene su `z-index:40`. */
+main, .pie{ position:relative; z-index:1 }
+
+/* Estos cuatro se han ido con el tren *(10 sep 2026)*. Sacaban el
+   rótulo, el filete y la entrada del sangrado a sangre de la vía y les
+   apretaban el aire, porque dentro de la pista el aire no era aire: era
+   sitio que se le quitaba a la pieza durante toda la sección. Sin pista
+   no hay nada de lo que rescatarlos — el capítulo del desglose es ya un
+   capítulo normal y hereda el margen y el ritmo de todos los demás.
+
+   De aquello merece quedar el porqué del MARGEN Y NO EL RELLENO, que
+   costó encontrarlo y vale para cualquier columna de esta web:
+   `box-sizing` es `border-box` en todo el sitio, así que el
+   `max-width:62ch` de la prosa mide la caja ENTERA. Con relleno lateral
+   de 440 px a cada lado el hueco para el texto salía negativo y el
+   párrafo se quedaba en una letra por línea —882 px de alto—. */
+
+/* El pase del turntable que se ha pedido y todavía no ha llegado *(3 dic
+   2026)*: el botón parpadea despacio hasta que el pase entra. */
+@keyframes giro-cargando{ 50%{ opacity:.35 } }
+.visor__mando button[data-cargando] span{ animation:giro-cargando 1s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce){
+  .visor__mando button[data-cargando] span{ animation:none; opacity:.5 }
+}
+
+/* =========================================================
+   EL TALLER DEL T-800 *(3 dic 2026, segunda vuelta, lo pidió Israel)*
+
+   Cada acto de la pieza destacada es una ventana de trabajo: barra de
+   título, la obra a la izquierda en su escena y un panel a la derecha
+   que cuenta cómo está hecha. Dos cosas a la vez:
+
+   - LA ESCENA LLEVA FONDO DE ESTUDIO, un ciclorama oscuro con la luz
+     baja, como la del propio render. La pieza ya no flota sobre el suelo
+     de puntos —que con su círculo de luz eran dos suelos a la vez— y la
+     malla se apaga detrás (`.taller` entra en la máscara, proyecto.js).
+   - EL PANEL usa el lenguaje de la ventana de render de la carga —mono,
+     filete, ámbar en lo activo, escuadras— sin copiar ningún programa.
+
+   En estrecho, el panel baja debajo de la escena.
+   ========================================================= */
+.taller{
+  --alto: min(76svh, 100svh - 190px, 880px);
+  position:relative;
+  width:min(100%, 1440px);
+  margin-inline:auto;
+  border:1px solid var(--line);
+  background:#0C0C0F;
+}
+.pases__lista > .taller + .taller{ margin-top:clamp(56px, 10vh, 120px) }
+.taller__barra{
+  display:flex; align-items:baseline; gap:14px;
+  padding:11px 16px;
+  border-bottom:1px solid var(--line);
+  font-size:calc(11px * var(--tipo));
+  letter-spacing:.14em; text-transform:uppercase;
+  color:var(--mute);
+}
+.taller__pieza{ color:var(--acento) }
+.taller .taller__nombre{
+  font-size:calc(15px * var(--tipo));
+  letter-spacing:.02em;
+  text-transform:none;
+}
+.taller__meta{ margin-left:auto; white-space:nowrap }
+.taller__cuerpo{
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) clamp(300px, 29%, 420px);
+}
+.taller__escena{
+  position:relative;
+  height:var(--alto);
+  display:grid; place-items:center;
+  padding:28px;
+  /* El ciclorama: luz baja y centrada, que se pierde hacia los bordes.
+     Sin color propio —es el neutro de la página subido unos niveles—
+     para que no compita con la pieza. */
+  background:
+    radial-gradient(ellipse 62% 54% at 50% 64%, #1D1D22 0%, #141418 48%, #0C0C0F 100%);
+  overflow:clip;
+}
+.taller .visor__cuadro--libre{
+  width:min(100%, calc((var(--alto) - 56px) * var(--enc-w) / var(--enc-h)));
+}
+/* Las escuadras de las esquinas, las del marco del corto. */
+.taller__esq{
+  position:absolute; width:14px; height:14px;
+  border:0 solid var(--acento); opacity:.8; pointer-events:none;
+}
+.taller__esq--ni{ top:12px; left:12px; border-top-width:1.5px; border-left-width:1.5px }
+.taller__esq--nd{ top:12px; right:12px; border-top-width:1.5px; border-right-width:1.5px }
+.taller__esq--si{ bottom:12px; left:12px; border-bottom-width:1.5px; border-left-width:1.5px }
+.taller__esq--sd{ bottom:12px; right:12px; border-bottom-width:1.5px; border-right-width:1.5px }
+
+.taller__panel{
+  border-left:1px solid var(--line);
+  padding:18px 18px 22px;
+  display:flex; flex-direction:column; gap:12px;
+  min-width:0;
+  background:#0F0F12;
+}
+.taller__titulo{
+  font-size:calc(10px * var(--tipo));
+  letter-spacing:.2em; text-transform:uppercase;
+  color:var(--mute);
+  padding-bottom:7px;
+  border-bottom:1px solid var(--line);
+}
+.taller__titulo:not(:first-child){ margin-top:10px }
+.taller__nota{
+  font-size:calc(11px * var(--tipo)); line-height:1.6;
+  color:var(--mute);
+  margin-top:auto;
+}
+
+/* La hoja: clave a la izquierda, valor a la derecha, en mono y con
+   cifras tabulares para que las columnas no bailen. */
+/* La fila de paleta del herrero (18 dic 2026): barra proporcional y
+   muestras con su hex, en dos columnas. */
+.muestras__barra{ display:flex; height:14px; gap:2px; margin-bottom:10px }
+.muestras__barra i{ flex-basis:0; min-width:3px }
+.muestras__lista{ display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; margin:0; padding:0; list-style:none;
+  font-size:calc(11px * var(--tipo)); letter-spacing:.06em; color:var(--texto) }
+.muestras__lista li{ display:flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums }
+.muestras__lista li i{ flex:0 0 12px; height:12px; box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12) }
+.muestras__lista b{ margin-left:auto; font-weight:400; color:var(--mute) }
+.hoja{ display:grid; gap:7px; font-size:calc(12px * var(--tipo)) }
+.hoja > div{ display:flex; justify-content:space-between; gap:12px }
+.hoja dt{ color:var(--mute) }
+.hoja dd{ color:var(--texto); font-variant-numeric:tabular-nums; text-align:right }
+.taller__lista{
+  display:flex; flex-wrap:wrap; gap:6px;
+  font-size:calc(11px * var(--tipo));
+}
+.taller__lista li{
+  padding:4px 8px;
+  border:1px solid var(--line);
+  color:var(--texto);
+}
+
+/* Los pases, en COLUMNA dentro del panel. Abajo decía que en columna
+   miden demasiado alto y le roban sitio a la obra: aquí no le roban
+   nada, viven al lado. */
+.taller .taller__pases{
+  display:flex; flex-direction:column;
+  width:100%;
+  font-size:calc(13px * var(--tipo));
+}
+.taller .taller__pases button{
+  display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  padding:10px 12px;
+  text-align:left;
+}
+.taller .taller__pases button + button{ border-left:0; border-top:1px solid var(--line) }
+.taller__pases small{
+  font-size:calc(10.5px * var(--tipo));
+  color:var(--mute);
+  letter-spacing:.02em;
+  text-align:right;
+}
+.taller__pases button[aria-pressed='true'] small{ color:color-mix(in srgb, var(--acento) 70%, var(--mute)) }
+.taller__pases button[data-cargando] span{ animation:giro-cargando 1s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce){
+  .taller__pases button[data-cargando] span{ animation:none; opacity:.5 }
+}
+
+/* El dial de la órbita: el ángulo del turntable, leído del vídeo. */
+.orbita{ display:flex; align-items:center; gap:18px }
+.orbita__dial{ width:84px; height:84px; flex:none; overflow:visible }
+.orbita__dial circle{ fill:none; stroke:var(--line); stroke-width:1.5 }
+.orbita__dial .orbita__aro{ stroke-dasharray:2 5 }
+.orbita__aguja{ stroke:var(--acento); stroke-width:2; stroke-linecap:round }
+.orbita .hoja{ flex:1 }
+
+/* ---- El editor de curvas ---- */
+.curvas{ display:flex; flex-direction:column; gap:10px; min-width:0 }
+.curvas__regla{
+  display:flex; justify-content:space-between;
+  font-size:calc(10.5px * var(--tipo)); color:var(--mute);
+}
+.curvas__regla b{ color:var(--acento); font-weight:500; font-variant-numeric:tabular-nums }
+.curvas__lienzo{
+  width:100%; height:clamp(150px, 24vh, 230px);
+  display:block;
+  border:1px solid var(--line);
+  background:#0B0B0D;
+}
+.curvas__lista{ display:grid; gap:1px }
+.curvas__grupo{
+  font-size:calc(9.5px * var(--tipo));
+  letter-spacing:.2em; text-transform:uppercase;
+  color:var(--mute);
+  margin:8px 0 3px;
+}
+.curvas__canal{
+  display:grid;
+  grid-template-columns:18px minmax(0, 1fr) auto 22px;
+  align-items:center; gap:8px;
+  padding:4px 6px;
+  font-size:calc(11px * var(--tipo));
+  cursor:default;
+  outline:0;
+}
+.curvas__canal:hover, .curvas__canal:focus-visible{ background:rgba(243,241,236,.05) }
+.curvas__muestra{ height:2px; background:var(--c) }
+.curvas__muestra--discontinua{
+  background:repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px);
+}
+.curvas__nombre{ color:var(--mute); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.curvas__nombre b{ color:var(--texto); font-weight:400 }
+.curvas__valor{ color:var(--texto); text-align:right; font-variant-numeric:tabular-nums }
+.curvas__unidad{ color:var(--mute) }
+
+@media (max-width:960px){
+  .taller{ --alto: min(68svh, 100svh - 170px) }
+  .taller__cuerpo{ grid-template-columns:minmax(0, 1fr) }
+  .taller__panel{ border-left:0; border-top:1px solid var(--line) }
+  .taller__escena{ padding:20px }
+  .taller .visor__cuadro--libre{ width:min(100%, calc((var(--alto) - 40px) * var(--enc-w) / var(--enc-h))) }
+}
+@media (max-width:480px){
+  .taller__barra{ padding:10px 12px; gap:10px }
+  .taller__meta{ display:none }
+}
+/* Los nombres de canal se leen como en Maya, con su caja: translateY y
+   no TRANSLATEY. */
+.curvas__lista{ list-style:none; padding:0; margin:0 }
+.curvas__canal, .curvas__regla, .taller__nota{ text-transform:none; letter-spacing:.02em }
+.curvas__canal .mono, .curvas__canal .mono b{ text-transform:none }
+
+/* =========================================================
+   LA SALA A SANGRE *(3 dic 2026, tercera vuelta, Israel eligió entre
+   tres)*. La ventana con borde se leía como "un cuadro flotando sobre
+   la malla", que era justo lo que había que quitar. Ahora no hay caja:
+   el capítulo ENTERO es otra sala, de lado a lado de la pantalla.
+
+   El suelo de puntos no se corta: se apaga despacio al entrar —un
+   degradado largo, como la costura entre la intro y Trabajos— y vuelve
+   igual al salir. Dentro, cada robot tiene su luz de estudio, un óvalo
+   que se funde con la oscuridad sin borde, y el panel queda como texto
+   suelto con filetes finos. Nada dibuja un rectángulo.
+
+   El fondo va en un pseudoelemento del ancho de la VENTANA (`--vw`, no
+   `100vw`, por la barra de scroll: ver la banda del corto) y por debajo
+   del contenido, dentro del contexto que abre `isolation`.
+   ========================================================= */
+/* *(mismo día, cuarta vuelta)* El velo NO es opaco: a negro del todo la
+   sala se quedaba vacía —lo vio Israel—. Al 40% la malla sigue ahí, más
+   baja, con su horizonte detrás del robot: es el mismo suelo y no otro.
+   Probados 62% y 40%; `--sala` es el mando. */
+/* `#pases.pases--vis`: los props del Terminator en visores (4 dic 2026)
+   llevan la misma sala. */
+#pieza, #pases.pases--vis{ position:relative; isolation:isolate }
+#pieza::before, #pases.pases--vis::before{
+  content:'';
+  position:absolute; z-index:-1;
+  left:50%; transform:translateX(-50%);
+  width:var(--vw, 100vw);
+  top:-34vh; bottom:-34vh;
+  pointer-events:none;
+  background:linear-gradient(to bottom,
+    transparent 0,
+    rgb(10 10 12 / var(--sala, .4)) 30vh,
+    rgb(10 10 12 / var(--sala, .4)) calc(100% - 30vh),
+    transparent 100%);
+}
+.taller{ border:0; background:none; width:min(100%, 1500px) }
+.taller__barra{ border-bottom:0; padding:0 0 12px }
+.taller__esq{ display:none }
+.taller__escena{
+  /* El óvalo acaba ANTES del borde de la escena (18%–98% en alto): si lo
+     toca, se ve un corte recto, que es el rectángulo que se quiere quitar. */
+  background:radial-gradient(ellipse 44% 40% at 50% 58%,
+    rgba(40,40,46,.55) 0%, rgba(26,26,30,.35) 45%, transparent 100%);
+  overflow:visible;
+}
+.taller__panel{ border-left:0; background:none; padding:28px 0 22px 28px }
+.curvas__lienzo{ background:rgba(255,255,255,.015) }
+@media (max-width:960px){
+  .taller__panel{ border-top:0; padding:8px 0 0 }
+}
+.taller__lista{ list-style:none; padding:0; margin:0 } .taller__lista li{ text-transform:none; letter-spacing:.02em }
+
+/* =========================================================
+   EL TALLER, A LA MANERA DE LA REFERENCIA *(3 dic 2026, quinta vuelta:
+   Israel pasó diegogil3d.com/trabajo/disaster-day)*.
+
+   Lo que se toma de allí es la GRAMÁTICA, no el dibujo (la misma regla
+   que con sondaven.com):
+   - cada acto abre con número pequeño, título y una frase, y un filete
+     de lado a lado lo separa del anterior;
+   - la obra grande y sobre la página, sin escenario ni óvalo;
+   - la columna de datos con chips —el activo relleno de acento—, una
+     nota que sigue a la vista elegida y filas de dato con filete;
+   - LOS LADOS SE ALTERNAN.
+   El lima de la referencia no: aquí el acento es el ámbar.
+   ========================================================= */
+/* El alto deja sitio a la cabecera y la frase: el acto entero —título,
+   obra y panel— cabe en una pantalla, como en la referencia. */
+.taller{ width:100%; --alto: min(70svh, 100svh - 250px, 860px) }
+.pases__lista > .taller + .taller{
+  margin-top:clamp(48px, 8vh, 96px);
+  padding-top:clamp(40px, 6vh, 72px);
+  border-top:1px solid var(--line);
+}
+.taller__barra{ display:none }
+.taller__cabecera{ display:flex; align-items:baseline; gap:14px }
+.taller__num{ color:var(--acento); font-size:calc(11px * var(--tipo)); letter-spacing:.2em }
+.taller .taller__nombre{
+  font-family:var(--mono); /* la marca: títulos y datos en mono */
+  font-weight:500;
+  font-size:calc(clamp(24px, 2.4vw, 34px) * var(--tipo));
+  letter-spacing:-.015em;
+}
+.taller__texto{
+  margin-top:12px;
+  max-width:46ch;
+  color:var(--mute);
+  font-size:calc(16px * var(--tipo)); line-height:1.55;
+}
+.taller__cuerpo{
+  margin-top:clamp(16px, 3vh, 32px);
+  grid-template-columns:minmax(0, 1fr) clamp(320px, 33%, 460px);
+  gap:clamp(28px, 4vw, 64px);
+  align-items:center;
+}
+.taller--invertido .taller__cuerpo{ grid-template-columns:clamp(320px, 33%, 460px) minmax(0, 1fr) }
+.taller--invertido .taller__panel{ order:-1 }
+.taller__escena{ background:none; padding:0; height:var(--alto) }
+.taller .visor__cuadro--libre{ width:min(100%, calc(var(--alto) * var(--enc-w) / var(--enc-h))) }
+.taller__panel{ padding:0; gap:14px }
+
+/* Chips en fila, como "PERSONAJE · GEOMETRÍA · RIG". */
+.taller .taller__pases{
+  flex-direction:row; flex-wrap:wrap; gap:8px;
+  border:0;
+  font-size:calc(12px * var(--tipo));
+}
+.taller .taller__pases button{
+  display:inline-block;
+  padding:10px 15px;
+  border:1px solid var(--line);
+  letter-spacing:.12em; text-transform:uppercase;
+}
+.taller .taller__pases button + button{ border-top:1px solid var(--line); border-left:1px solid var(--line) }
+.taller .taller__pases button:hover{ border-color:var(--mute) }
+.taller .taller__pases button[aria-pressed='true']{
+  background:var(--acento); border-color:var(--acento);
+  color:var(--void);
+}
+.taller__pase-nota{
+  min-height:3.2em;
+  font-size:calc(12.5px * var(--tipo)); line-height:1.6;
+  color:var(--texto);
+  text-transform:none; letter-spacing:.01em;
+}
+/* Filas de dato con filete, etiqueta pequeña y espaciada. */
+.taller .hoja{ gap:0 }
+.taller .hoja > div{ padding:9px 0; border-top:1px solid var(--line) }
+.taller .hoja > div:last-child{ border-bottom:1px solid var(--line) }
+.taller .hoja dt{ font-size:calc(10px * var(--tipo)); letter-spacing:.2em; text-transform:uppercase; align-self:center }
+.taller .hoja dd{ font-size:calc(13px * var(--tipo)) }
+.taller__titulo{ border-bottom:0; padding-bottom:0 }
+.taller__titulo:not(:first-child){ margin-top:14px }
+
+@media (max-width:960px){
+  .taller{ --alto: min(66svh, 100svh - 160px) }
+  .taller__cuerpo, .taller--invertido .taller__cuerpo{ grid-template-columns:minmax(0, 1fr) }
+  .taller--invertido .taller__panel{ order:0 }
+  .taller .visor__cuadro--libre{ width:min(100%, calc(var(--alto) * var(--enc-w) / var(--enc-h))) }
+}
+/* Sin escenario detrás, el 15% de fundido del visor se queda corto: el
+   corte del busto y de los hombros se leía recto. Aquí, más largo. */
+.taller .visor__cuadro--fundido .visor__pila{
+  -webkit-mask-image:linear-gradient(to bottom, #000 50%, rgba(0,0,0,.35) 78%, transparent 96%);
+  mask-image:linear-gradient(to bottom, #000 50%, rgba(0,0,0,.35) 78%, transparent 96%);
+}
+
+/* =========================================================
+   EL VISOR DEL T-800 *(3 dic 2026, sexta vuelta: Israel dibujó la
+   referencia, Portfolio-masters/terminator/REF_Visor)*.
+
+   Rótulo y título encima; debajo UN MARCO con escuadras ámbar en las
+   esquinas, y dentro, en rejilla —para que nada pise la obra—:
+   pases a la izquierda, obra al centro, panel a la derecha y una barra
+   de reproducción abajo. La rejilla y no capas encima: la sección 4 del
+   brief dice que los efectos viven donde no hay obra, y en el clip de
+   la mandíbula, apaisado, unos mandos superpuestos le caerían encima.
+   ========================================================= */
+.vis{ --alto: min(68svh, 100svh - 270px, 820px) }
+.pases__lista > .vis + .vis{ margin-top:clamp(72px, 12vh, 140px) }
+.vis__cabecera{ margin-bottom:clamp(18px, 3vh, 28px) }
+.vis__rotulo{
+  color:var(--acento);
+  font-size:calc(12px * var(--tipo));
+  letter-spacing:.08em; text-transform:uppercase;
+}
+.vis .vis__titulo{
+  margin-top:6px;
+  font-size:calc(clamp(28px, 3vw, 42px) * var(--tipo));
+  font-weight:600; letter-spacing:-.01em;
+}
+.vis__marco{
+  position:relative;
+  display:grid;
+  grid-template-columns:190px minmax(0, 1fr) var(--der, 220px);
+  grid-template-rows:var(--alto) auto;
+  grid-template-areas:"izq escena der" "barra barra barra";
+  border:1px solid var(--line);
+  background:#0E0E11;
+}
+.vis__esq{
+  position:absolute; width:34px; height:34px; z-index:2;
+  border:0 solid var(--acento); pointer-events:none;
+}
+.vis__esq--ni{ top:-1px; left:-1px; border-top-width:2px; border-left-width:2px }
+.vis__esq--nd{ top:-1px; right:-1px; border-top-width:2px; border-right-width:2px }
+.vis__esq--si{ bottom:-1px; left:-1px; border-bottom-width:2px; border-left-width:2px }
+.vis__esq--sd{ bottom:-1px; right:-1px; border-bottom-width:2px; border-right-width:2px }
+
+.vis__izq{ grid-area:izq; padding:36px 0 0 36px; min-width:0 }
+.vis__der{ grid-area:der; padding:32px 32px 20px 0; min-width:0; overflow:auto; scrollbar-width:none }
+.vis__escena{
+  grid-area:escena;
+  position:relative;
+  display:grid; place-items:center;
+  overflow:clip;
+  padding:24px 0;
+}
+.vis .visor__cuadro--libre{
+  width:min(100%, calc((var(--alto) - 48px) * var(--enc-w) / var(--enc-h) * var(--zoom, 1)));
+  max-width:none;
+}
+
+/* Los pases, apilados como en la referencia. */
+.vis .vis__pases{
+  display:flex; flex-direction:column; gap:10px;
+  width:150px; border:0;
+  font-size:calc(12px * var(--tipo));
+}
+.vis .vis__pases button{
+  padding:12px 10px;
+  border:1px solid var(--line);
+  text-align:center;
+  letter-spacing:.06em; text-transform:uppercase;
+}
+.vis .vis__pases button + button{ border-left:1px solid var(--line) }
+.vis .vis__pases button:hover{ border-color:var(--mute); color:var(--texto) }
+.vis .vis__pases button[aria-pressed='true']{
+  background:var(--acento); border-color:var(--acento); color:var(--void);
+}
+.vis__pases button[data-cargando] span{ animation:giro-cargando 1s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce){
+  .vis__pases button[data-cargando] span{ animation:none; opacity:.5 }
+}
+
+.vis__titulillo{
+  font-size:calc(10px * var(--tipo)); letter-spacing:.2em; text-transform:uppercase;
+  color:var(--mute); margin-bottom:10px;
+}
+.vis__titulillo:not(:first-child){ margin-top:22px }
+.vis .hoja{ gap:0; font-size:calc(12px * var(--tipo)) }
+.vis .hoja > div{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--line) }
+.vis .hoja > div:last-child{ border-bottom:1px solid var(--line) }
+.vis .hoja dt{ color:var(--mute); font-size:calc(10px * var(--tipo)); letter-spacing:.16em; text-transform:uppercase; align-self:center }
+.vis .hoja dd{ color:var(--texto); font-variant-numeric:tabular-nums }
+.vis__lista{ list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:6px; font-size:calc(11px * var(--tipo)) }
+.vis__lista li{ padding:4px 8px; border:1px solid var(--line); color:var(--texto); text-transform:none; letter-spacing:.02em }
+.vis__nota{ margin-top:12px; font-size:calc(11px * var(--tipo)); line-height:1.6; color:var(--mute); text-transform:none; letter-spacing:.02em }
+
+
+/* ---- La barra ---- */
+.vis__barra{
+  grid-area:barra;
+  display:flex; align-items:center; gap:22px;
+  margin:0 36px; padding:16px 0 18px;
+  border-top:1px solid var(--line);
+  min-height:64px;
+}
+.vis__play{ width:22px; height:24px; display:flex; gap:6px; justify-content:center; cursor:pointer; flex:none }
+.vis__play i{ width:6px; height:100%; background:var(--texto) }
+.vis__play--parado i:first-child{
+  width:0; height:0; background:none;
+  border-style:solid; border-width:12px 0 12px 20px;
+  border-color:transparent transparent transparent var(--texto);
+}
+.vis__play--parado i + i{ display:none }
+.vis__progreso{
+  flex:1; min-width:0;
+  -webkit-appearance:none; appearance:none;
+  height:18px; background:transparent; cursor:pointer;
+}
+.vis__progreso::-webkit-slider-runnable-track{
+  height:3px;
+  background:linear-gradient(90deg, var(--acento) var(--p, 0%), #3A3A3F var(--p, 0%));
+}
+.vis__progreso::-moz-range-track{ height:3px; background:#3A3A3F }
+.vis__progreso::-moz-range-progress{ height:3px; background:var(--acento) }
+.vis__progreso::-webkit-slider-thumb{
+  -webkit-appearance:none; width:14px; height:14px; margin-top:-5.5px;
+  border-radius:50%; background:var(--acento); border:0;
+}
+.vis__progreso::-moz-range-thumb{ width:14px; height:14px; border-radius:50%; background:var(--acento); border:0 }
+.vis__contador{ font-size:calc(14px * var(--tipo)); color:var(--texto); font-variant-numeric:tabular-nums; white-space:nowrap }
+.vis__contador b{ font-weight:400 }
+.vis__pase-nota{ flex:1; font-size:calc(12px * var(--tipo)); color:var(--texto); text-transform:none; letter-spacing:.02em }
+.vis__pantalla{ margin-left:auto; width:32px; height:32px; cursor:pointer; flex:none; color:var(--texto) }
+.vis__pantalla svg{ width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.6 }
+.vis__pantalla:hover{ color:var(--acento) }
+
+/* En pantalla completa el marco ocupa la pantalla y la obra crece. */
+.vis__marco:fullscreen{ --alto: calc(100vh - 66px); width:100vw; height:100vh; border:0 }
+
+@media (max-width:960px){
+  .vis{ --alto: min(62svh, 100svh - 200px) }
+  .vis__marco{
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-rows:var(--alto) auto auto auto;
+    grid-template-areas:"escena" "izq" "der" "barra";
+  }
+  .vis__izq{ padding:16px 18px 0 }
+  .vis .vis__pases{ flex-direction:row; flex-wrap:wrap; width:auto; gap:8px }
+  .vis .vis__pases button{ padding:10px 12px }
+  .vis__der{ padding:18px; overflow:visible }
+  .vis__der:empty{ display:none }
+  .vis .orbita{ flex-direction:row; align-items:center; justify-content:space-between }
+  .vis__barra{ margin:0 18px; gap:14px }
+}
+
+/* El turntable, un 15% más grande *(3 dic 2026, lo pidió Israel)*. No
+   pierde calidad: los pases técnicos miden 1050 px de alto en origen
+   (960 × 1050) y aquí se ven a ~650 en una pantalla de 900 de alto; solo
+   en retina se amplían algo, como ya pasaba antes. */
+.vis[data-giro]{ --alto: calc(min(68svh, 100svh - 270px, 820px) * 1.15) }
+@media (max-width:960px){
+  .vis[data-giro]{ --alto: calc(min(62svh, 100svh - 200px) * 1.15) }
+}
+
+/* =========================================================
+   EL VISOR, SÉPTIMA VUELTA *(3 dic 2026, lo pidió Israel)*.
+
+   - DOS COLUMNAS: la obra a la izquierda, todo lo demás a la derecha.
+     Los pases arriba de la columna y su nota debajo.
+   - MÁS ANCHO que la columna de la página: casi de borde a borde, con
+     tope de 1700 px —en una pantalla de 2560 un visor de lado a lado
+     dejaría el robot pequeño en una caja enorme—. La cabecera se alinea
+     con él.
+   - CRISTAL GRISÁCEO: translúcido y con la malla desenfocada detrás, así
+     el visor se funde con el fondo en vez de ser una caja pegada encima.
+     Sin `backdrop-filter`, gris liso.
+   ========================================================= */
+.vis{
+  --W: min(1700px, var(--vw, 100vw) - 64px);
+  --alto: min(70svh, 100svh - 250px, 840px);
+}
+.vis[data-giro]{ --alto: calc(min(70svh, 100svh - 250px, 840px) * 1.15) }
+.vis__cabecera, .vis__marco{
+  width:var(--W);
+  margin-left:calc((100% - var(--W)) / 2);
+}
+.vis__marco{
+  grid-template-columns:minmax(0, 1fr) clamp(320px, 27%, 440px);
+  grid-template-rows:var(--alto) auto;
+  grid-template-areas:"escena der" "barra barra";
+  border:1px solid rgb(255 255 255 / .07);
+  background:rgb(22 22 26 / .9);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .07), 0 40px 90px -30px rgb(0 0 0 / .6);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  .vis__marco{
+    background:linear-gradient(180deg, rgb(46 46 52 / .5), rgb(24 24 28 / .62));
+    -webkit-backdrop-filter:blur(12px) saturate(1.1);
+    backdrop-filter:blur(12px) saturate(1.1);
+  }
+}
+.vis[data-giro] .vis__marco{ grid-template-columns:minmax(0, 1fr) clamp(300px, 24%, 380px) }
+.vis__escena{ padding:28px 0 28px 28px }
+.vis__der{
+  grid-area:der;
+  display:flex; flex-direction:column;
+  padding:36px 40px 28px 8px;
+  overflow:visible;
+}
+.vis .vis__pases{ flex-direction:row; flex-wrap:wrap; width:auto; gap:8px }
+.vis .vis__pases button{ padding:11px 14px; background:rgb(255 255 255 / .02) }
+.vis .vis__pase-nota{ margin:14px 0 4px; min-height:1.5em; font-size:calc(12px * var(--tipo)); color:var(--texto); text-transform:none; letter-spacing:.02em }
+.vis__titulillo, .vis__titulillo:not(:first-child){ margin-top:24px }
+.vis__pie{ margin-top:auto; padding-top:20px; display:flex; justify-content:flex-end }
+.vis__barra{ margin:0 40px; padding-left:0 }
+
+/* El dial con sus dos filas al lado, como estaba. */
+.vis .orbita{ display:flex; align-items:center; gap:20px }
+.vis .orbita__dial{ width:84px; height:84px; flex:none; overflow:visible }
+.vis .orbita .hoja{ flex:1 }
+.vis .orbita .hoja dd{ font-size:calc(15px * var(--tipo)) }
+
+@media (max-width:960px){
+  .vis{ --W: calc(var(--vw, 100vw) - 24px); --alto: min(62svh, 100svh - 200px) }
+  .vis[data-giro]{ --alto: calc(min(62svh, 100svh - 200px) * 1.15) }
+  .vis__marco, .vis[data-giro] .vis__marco{
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-rows:var(--alto) auto auto;
+    grid-template-areas:"escena" "der" "barra";
+  }
+  .vis__escena{ padding:20px 12px 8px }
+  .vis__der{ padding:16px 18px 18px }
+  .vis__barra{ margin:0 18px }
+}
+.vis .vis__pase-nota{ flex:none }
+/* La fila crece si el panel pide más alto que la obra (la hoja de la
+   presentación, las ocho curvas del cuerpo): nada se sale del cristal. */
+.vis__marco{ grid-template-rows:minmax(var(--alto), auto) auto }
+@media (max-width:960px){
+  .vis__marco, .vis[data-giro] .vis__marco{ grid-template-rows:var(--alto) auto auto }
+}
+/* En el rig el panel es largo: la lista de canales, más apretada. */
+.vis--barra .curvas__canal{ padding-block:3px }
+.vis--barra .vis__der{ padding-top:28px }
+
+/* =========================================================
+   OCTAVA VUELTA *(3 dic 2026, lo pidió Israel)*.
+
+   CRISTAL DE VERDAD: el tinte baja a un cuarto y el desenfoque a 3 px,
+   así que la malla SE VE a través —puntos blandos, no un gris liso—.
+   Lo que hace que se lea como vidrio y no como un hueco es el canto:
+   un filete claro, un brillo arriba y un reflejo en diagonal muy tenue.
+
+   MÁS GRANDE: casi de lado a lado (16 px de aire, tope 2000) y la obra
+   con más alto. Lo que daba "cosa flotando" era el margen alrededor.
+   ========================================================= */
+.vis{
+  --W: min(2000px, var(--vw, 100vw) - 32px);
+  --alto: min(78svh, 100svh - 200px, 980px);
+}
+.vis[data-giro]{ --alto: min(calc(min(78svh, 100svh - 200px, 980px) * 1.15), 100svh - 170px) }
+.vis__marco{
+  grid-template-columns:minmax(0, 1fr) clamp(340px, 25%, 460px);
+  background:
+    linear-gradient(125deg, rgb(255 255 255 / .07), rgb(255 255 255 / .012) 32%, transparent 60%, rgb(255 255 255 / .03)),
+    rgb(20 20 24 / .26);
+  border:1px solid rgb(255 255 255 / .13);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .2),
+    inset 0 0 0 1px rgb(255 255 255 / .02),
+    0 50px 120px -40px rgb(0 0 0 / .7);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  .vis__marco{
+    -webkit-backdrop-filter:blur(3px) saturate(1.25) brightness(1.12);
+    backdrop-filter:blur(3px) saturate(1.25) brightness(1.12);
+  }
+}
+.vis[data-giro] .vis__marco{ grid-template-columns:minmax(0, 1fr) clamp(300px, 22%, 400px) }
+.vis .vis__pases button{ background:rgb(10 10 12 / .35) }
+.vis .vis__pases button[aria-pressed='true']{ background:var(--acento) }
+
+/* ---- La línea de tiempo del rig ---- */
+.vis__barra{ padding-top:34px; gap:24px }
+.vis__linea{
+  position:relative; flex:1; min-width:0;
+  height:40px;
+  cursor:ew-resize; touch-action:none; user-select:none;
+  /* Una raya por fotograma, abajo. */
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .28) 0 1px, transparent 1px calc(100% / (var(--n, 2) - 1)))
+    left bottom / calc(100% + 1px) 7px no-repeat;
+  border-bottom:1px solid rgb(255 255 255 / .3);
+  outline:none;
+}
+.vis__linea:focus-visible{ box-shadow:0 0 0 1px var(--acento) }
+.vis__reglas span{
+  position:absolute; left:calc(var(--x) * 100%); bottom:16px;
+  transform:translateX(-50%);
+  font-size:calc(11px * var(--tipo)); color:var(--mute);
+  font-variant-numeric:tabular-nums;
+}
+.vis__reglas span::after{
+  content:''; position:absolute; left:50%; top:calc(100% + 2px);
+  width:1px; height:14px; background:rgb(255 255 255 / .45);
+}
+.vis__cursor{
+  position:absolute; top:-6px; bottom:-1px;
+  left:calc(var(--x, 0) * 100%);
+  width:2px; margin-left:-1px;
+  background:var(--acento);
+  pointer-events:none;
+}
+.vis__cursor b{
+  position:absolute; bottom:100%; left:50%;
+  transform:translate(-50%, -2px);
+  padding:3px 7px;
+  background:var(--acento); color:var(--void);
+  font-size:calc(12px * var(--tipo)); font-weight:600;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.vis__linea--cogida .vis__cursor{ width:3px; margin-left:-1.5px }
+.vis__linea:hover .vis__cursor b, .vis__linea--cogida .vis__cursor b{ box-shadow:0 0 0 3px rgb(255 138 43 / .25) }
+
+@media (max-width:960px){
+  .vis{ --W: calc(var(--vw, 100vw) - 16px); --alto: min(62svh, 100svh - 200px) }
+  .vis[data-giro]{ --alto: calc(min(62svh, 100svh - 200px) * 1.15) }
+  .vis__barra{ gap:14px }
+}
+.vis__der[hidden]{ display:none }
+/* Los rig llevan además la línea de tiempo debajo: la obra cede ese alto
+   para que título, visor y línea quepan en una pantalla. Y el panel, algo
+   más ancho, para que los nombres de canal no se corten. */
+.vis--barra{ --alto: min(70svh, 100svh - 300px, 940px) }
+.vis--barra .vis__marco{ grid-template-columns:minmax(0, 1fr) clamp(380px, 28%, 480px) }
+.vis--barra .vis__barra{ padding-top:30px; padding-bottom:14px }
+@media (max-width:960px){
+  .vis--barra{ --alto: min(56svh, 100svh - 240px) }
+  .vis--barra .vis__marco{ grid-template-columns:minmax(0, 1fr) }
+}
+/* Con el cristal, el velo de la sala casi sobra: lo que separa la obra
+   del fondo ya es el vidrio, y detrás tiene que haber malla que ver. */
+#pieza, #pases.pases--vis{ --sala:.1 }
+.vis--barra .curvas__lienzo{ height:170px }
+.vis--barra .vis__der{ padding-top:22px; padding-bottom:16px }
+.vis--barra .vis__titulillo:first-child{ margin-top:0 }
+/* Detrás del visor la malla es poca y oscura: con 3 px de desenfoque los
+   puntos desaparecían y el cristal se leía como un gris liso. Menos
+   desenfoque y el vidrio REALZA la luz de detrás, así se ven los puntos
+   blandos a través. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+  .vis__marco{
+    -webkit-backdrop-filter:blur(1.5px) brightness(1.9) saturate(1.3);
+    backdrop-filter:blur(1.5px) brightness(1.9) saturate(1.3);
+  }
+}
+.vis__marco{
+  background:
+    linear-gradient(125deg, rgb(255 255 255 / .08), rgb(255 255 255 / .015) 30%, transparent 58%, rgb(255 255 255 / .035)),
+    rgb(20 20 24 / .2);
+}
+/* La presentación, del MISMO tamaño que el turntable *(4 dic 2026,
+   Israel)*. El robot ocupa lo mismo de su archivo en los dos —93,7% y
+   93,3% del alto, medido con cropdetect sobre el alfa—, así que con el
+   mismo alto de visor sale del mismo tamaño. No se amplía: en 2560 se
+   ve a ~1180 px de alto y el archivo tiene 1400. */
+/* Y con la barra de fotogramas en el turntable, los dos bajan lo que
+   ella mide (85 px) para que el acto quepa entero en la pantalla. */
+.vis[data-giro], .vis[data-presentacion]{ --alto: min(calc(min(78svh, 100svh - 200px, 980px) * 1.15), 100svh - 275px) }
+/* TODOS LOS VISORES, MÁS GRANDES *(4 dic 2026, Israel)*. Lo que limita es
+   el ALTO de la pantalla —a lo ancho ya iban casi de borde a borde—, así
+   que se recorta la cabecera del acto (de ~108 a ~68 px: el título más
+   pequeño y más pegado) y ese aire pasa a los visores, con el tope de
+   alto un poco más generoso y 10 px de margen lateral en vez de 16. La
+   presentación y el turntable siguen iguales entre sí, y cada acto sigue
+   cabiendo entero en la pantalla. Solo en escritorio. */
+@media (min-width:961px){
+  .vis{ --W: min(2100px, var(--vw, 100vw) - 20px); --alto: min(84svh, 100svh - 160px, 1060px) }
+  .vis[data-giro], .vis[data-presentacion]{ --alto: min(calc(min(84svh, 100svh - 160px, 1060px) * 1.15), 100svh - 235px) }
+  .vis--barra{ --alto: min(76svh, 100svh - 260px, 1000px) }
+  .vis__cabecera{ margin-bottom:12px }
+  .vis .vis__titulo{ margin-top:2px; font-size:calc(clamp(24px, 2.2vw, 34px) * var(--tipo)) }
+  /* El clip del body control, un 10% más grande dentro de su visor
+     *(4 dic 2026, Israel)*. Crece la obra, no el acto: el margen negativo
+     devuelve lo que crece para que la fila no empuje la barra fuera de
+     pantalla. El clip trae aire arriba y abajo (48 y 60 de 1100 px,
+     medido), así que la cabeza no toca el canto. No se amplía: 1100 px de
+     alto nativos contra ~880 en 1920. */
+  .vis[data-curvas="cog"] .visor__cuadro--libre{ --zoom:1.1; margin-block:calc((var(--alto) - 48px) * -.05) }
+}
+
+/* LAS PANTALLAS MÁS BAJAS, COMO LA GRANDE *(4 dic 2026, Israel comparó
+   2560×1440 con 1920×1080)*. Lo que la grande tiene y la pequeña no: la
+   obra manda en alto (el robot, el 73% de la ventana contra el 66%) y el
+   visor respira a los lados (el 82,5% del ancho, no de borde a borde).
+   Los px fijos de la cabecera y del relleno pesan más cuantos menos px
+   tiene la ventana, así que aquí se recortan: rótulo y título en una
+   línea, menos relleno arriba y abajo de la obra, y ese alto pasa al
+   visor. Cada acto sigue cabiendo entero bajo la barra.
+
+   LA GRANDE NO SE TOCA, y está comprobado: por encima de 1200 px de alto
+   y de 2400 de ancho no entra ninguna de estas reglas (Israel, mismo
+   día: "todo lo que se ve en la grande se queda igual"). */
+@media (min-width:961px) and (max-width:2400px){
+  .vis{ --W: min(2100px, var(--vw, 100vw) * .825) }
+}
+@media (min-width:961px) and (max-height:1200px){
+  .vis__cabecera{ display:flex; align-items:baseline; gap:18px }
+  .vis .vis__titulo{ margin-top:0 }
+  .vis__escena{ padding-block:14px }
+  .vis[data-giro], .vis[data-presentacion]{ --alto: min(calc(min(84svh, 100svh - 160px, 1060px) * 1.15), 100svh - 210px) }
+  /* La lectura de la regla, sin sitio encima de la cabeza: baja junto a
+     la marca de arriba, hacia la obra, y "Height" va en la misma línea. */
+  .vis .vis__altura-total{ bottom:auto; top:10px; left:30px; font-size:calc(15px * var(--tipo)) }
+  .vis .vis__altura-total small{ position:static; margin-right:.7em }
+}
+
+@media (max-width:960px){
+  .vis[data-presentacion]{ --alto: calc(min(62svh, 100svh - 200px) * 1.15) }
+  /* Una columna en el móvil. Las reglas de escritorio de más arriba
+     vuelven a poner dos y la obra se quedaba en 24 px: la presentación,
+     el turntable y el busto salían vacíos. El rig ya lo tenía. */
+  .vis__marco, .vis[data-giro] .vis__marco{ grid-template-columns:minmax(0, 1fr) }
+}
+
+/* =========================================================
+   VIDA DEL VISOR *(4 dic 2026, lo pidió Israel; cerrado tras varias
+   vueltas a ojo)*. Tres capas, y solo corren con el visor en pantalla
+   (`vis__marco--vivo`); con `prefers-reduced-motion` no se mueve nada.
+
+   1. EL REFLEJO. Un brillo ancho y difuminado que cruza en diagonal POR
+      DELANTE, como la luz sobre un vidrio: es lo que hace que el robot se
+      lea detrás de un cristal. Sustituye a una línea de escaneo que no
+      funcionaba —cruzaba un cristal vacío y se escondía tras la obra—.
+      Al 1,5% en su centro y el 30% del ancho del visor. La caja va
+      INCLINADA con el degradado en horizontal: con el degradado en
+      diagonal sobre una caja recta, sus esquinas cortaban el brillo y se
+      veía un canto vertical.
+
+      El movimiento es el perfil exacto que pidió Israel, generado de
+      números y no de una curva: 50%/s del visor constante hasta el
+      centro; ahí una patada de 50 a 90 en 0,07 s, continua, y desde 90
+      ×1,55 cada 0,14 s hasta salir. 1,66 + 0,49 s cruzando y 7,92 de
+      descanso. Probado y descartado: dos tramos pegados en el centro (la
+      aceleración saltaba y se veía un tropiezo), frenar antes del tirón
+      (se leía un parón) y una sola curva suave (no se notaba el acelerón).
+
+   2. LOS LED dan la VUELTA ENTERA al marco (4 dic 2026), dos a media
+      vuelta el uno del otro y en el sentido de las agujas del reloj: uno
+      sale de abajo a la izquierda subiendo y el otro de arriba a la
+      derecha bajando. A la velocidad de antes —un lateral en lo que antes
+      tardaba—, y cada esquina destella cuando pasa uno. Ver `vueltaLed`
+      en proyecto.js.
+
+   3. LAS ESQUINAS laten del 35 al 100% con halo, 3,2 s. Se anima el
+      COLOR de la escuadra y no su opacidad: la opacidad del padre
+      multiplicaba la del destello y en el valle salía al 35%.
+   ========================================================= */
+.vis__escena, .vis__der, .vis__barra{ position:relative; z-index:1 }
+
+.vis__scan{
+  position:absolute; inset:0; z-index:3;
+  overflow:hidden; pointer-events:none;
+}
+.vis__scan::before{
+  content:''; position:absolute;
+  top:-25%; bottom:-25%; left:0; width:30%;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgb(255 255 255 / .003) 20%,
+    rgb(255 255 255 / .01) 38%,
+    rgb(255 255 255 / .015) 50%,
+    rgb(255 255 255 / .01) 62%,
+    rgb(255 255 255 / .003) 80%,
+    transparent 100%);
+  transform:translateX(-160%) skewX(-20deg);
+  animation:vis-reflejo 10.07s linear infinite;
+  animation-delay:calc(var(--fase, 0) * -2.3s);
+}
+@keyframes vis-reflejo{
+  0.000%{ transform:translateX(-160.00%) skewX(-20deg); animation-timing-function:linear }
+  16.491%{ transform:translateX(116.67%) skewX(-20deg); animation-timing-function:linear }
+  16.664%{ transform:translateX(119.88%) skewX(-20deg); animation-timing-function:linear }
+  16.838%{ transform:translateX(123.67%) skewX(-20deg); animation-timing-function:linear }
+  17.012%{ transform:translateX(128.04%) skewX(-20deg); animation-timing-function:linear }
+  17.186%{ transform:translateX(133.00%) skewX(-20deg); animation-timing-function:linear }
+  17.531%{ transform:translateX(144.00%) skewX(-20deg); animation-timing-function:linear }
+  17.875%{ transform:translateX(156.25%) skewX(-20deg); animation-timing-function:linear }
+  18.220%{ transform:translateX(169.92%) skewX(-20deg); animation-timing-function:linear }
+  18.565%{ transform:translateX(185.15%) skewX(-20deg); animation-timing-function:linear }
+  18.909%{ transform:translateX(202.12%) skewX(-20deg); animation-timing-function:linear }
+  19.254%{ transform:translateX(221.05%) skewX(-20deg); animation-timing-function:linear }
+  19.599%{ transform:translateX(242.15%) skewX(-20deg); animation-timing-function:linear }
+  19.943%{ transform:translateX(265.67%) skewX(-20deg); animation-timing-function:linear }
+  20.288%{ transform:translateX(291.88%) skewX(-20deg); animation-timing-function:linear }
+  20.633%{ transform:translateX(321.11%) skewX(-20deg); animation-timing-function:linear }
+  20.977%{ transform:translateX(353.68%) skewX(-20deg); animation-timing-function:linear }
+  21.322%, 100%{ transform:translateX(390.00%) skewX(-20deg) }
+}
+
+/* LOS LED DAN LA VUELTA ENTERA *(4 dic 2026, lo pidió Israel)*. Una tira
+   por canto y, en cada una, una banda por LED. Las mueve el JS
+   (`vueltaLed`), porque la vuelta depende de la forma del marco: el
+   tiempo en cada canto tiene que ser proporcional a lo que mide, o la luz
+   correría más en los lados cortos. Al doblar una esquina la cola sigue
+   en una tira mientras la cabeza ya entra en la otra: no hay salto. Las
+   tiras llegan 2 px más allá de cada esquina para que se toquen. */
+.vis__led{ position:absolute; inset:0; z-index:2; pointer-events:none }
+.vis__tira{ position:absolute; overflow:hidden }
+.vis__tira--o{ left:-2px;   top:-2px; bottom:-2px; width:3px }
+.vis__tira--e{ right:-2px;  top:-2px; bottom:-2px; width:3px }
+.vis__tira--n{ top:-2px;    left:-2px; right:-2px; height:3px }
+.vis__tira--s{ bottom:-2px; left:-2px; right:-2px; height:3px }
+.vis__tira b{
+  position:absolute; left:0; top:0;
+  background:linear-gradient(to bottom,
+    transparent, rgb(255 138 43 / .25) 25%, rgb(255 200 140 / .95) 50%,
+    rgb(255 138 43 / .25) 75%, transparent);
+  transform:translate(-999px, -999px);
+}
+.vis__tira--o b, .vis__tira--e b{ width:100%; height:var(--seg, 90px) }
+.vis__tira--n b, .vis__tira--s b{
+  height:100%; width:var(--seg, 90px);
+  background:linear-gradient(to right,
+    transparent, rgb(255 138 43 / .25) 25%, rgb(255 200 140 / .95) 50%,
+    rgb(255 138 43 / .25) 75%, transparent);
+}
+
+/* El destello de la esquina cuando pasa un LED, en las CUATRO. Lo anima
+   el JS al compás de la vuelta. */
+.vis__esq::after{
+  content:''; position:absolute;
+  top:-2px; left:-2px; right:-2px; bottom:-2px;
+  border-style:solid; border-color:#FFC28A;
+  border-width:inherit;
+  filter:drop-shadow(0 0 4px rgb(255 138 43 / .7)) drop-shadow(0 0 9px rgb(255 138 43 / .35));
+  opacity:0;
+}
+
+.vis__esq{
+  opacity:1;
+  filter:drop-shadow(0 0 4px rgb(255 138 43 / .45));
+  animation:vis-respira 3.2s ease-in-out infinite alternate;
+}
+@keyframes vis-respira{
+  from{ border-color:rgb(255 138 43 / .35); filter:drop-shadow(0 0 1px rgb(255 138 43 / .2)) }
+  to  { border-color:rgb(255 138 43 / 1);   filter:drop-shadow(0 0 7px rgb(255 138 43 / .85)) drop-shadow(0 0 2px rgb(255 170 90 / .9)) }
+}
+
+/* Parados fuera de pantalla. */
+.vis__scan::before, .vis__esq{ animation-play-state:paused }
+.vis__marco--vivo .vis__scan::before,
+.vis__marco--vivo .vis__esq{ animation-play-state:running }
+
+@media (prefers-reduced-motion: reduce){
+  .vis__scan, .vis__led, .vis__esq::after{ display:none }
+  .vis__esq{ animation:none }
+}
+
+/* =========================================================
+   EL DESPLIEGUE DEL VISOR *(4 dic 2026, Israel)*. Sustituye a la entrada
+   conducida por el scroll (la cortina y el interior que se posaba), y es
+   la excepción declarada a "abajo lo conduce el scroll": un visor a medio
+   abrir no es un estado que tenga sentido ver parado. Los estados los
+   pone el JS, uno cada vez, y sin él el visor está abierto:
+
+     vis--cerrado  nada: el cristal recortado a cero.
+     vis--costura  el marco asoma: una línea LED vertical crece en el
+                   centro (0,35 s) y se queda latiendo, esperando.
+     vis--abre     el marco está casi entero a la vista. Por los lados
+                   —el visor es ancho, y abrirlo a lo ancho recorre más—:
+       0    – 0,5 s   la costura se parte y cada mitad viaja con su borde;
+                      el cristal se abre detrás y las esquinas con él.
+                      MISMA curva y duración en las tres cosas, o la luz
+                      se despega del borde.
+       0,45 s         las esquinas llegan y destellan; la línea se apaga.
+       0,35 – 0,9 s   se enciende el contenido: la obra con un parpadeo,
+                      los botones como un fluorescente que arranca —TODOS
+                      a la vez y enteros: un control a medio aparecer
+                      parece una página sin cargar, y escalonarlos está
+                      descartado (sección 9)—, el panel fila a fila, las
+                      cifras se descodifican (JS) y la regla se dibuja.
+       0,9 s          el reflejo y los LED del canto.
+     vis--abierto  al 1,6 s: sin recortes ni transiciones; el visor queda
+                   como siempre.
+
+   Sin rebote: salidas rápidas que frenan en seco. */
+.vis .visor__cuadro, .vis .visor__pila, .vis .visor__nombre, .vis .visor__indice{ animation:none }
+
+.vis{ position:relative; --abre:cubic-bezier(.16, 1, .3, 1) }
+
+/* ---- El cristal ---- */
+.vis--cerrado .vis__marco{ clip-path:inset(50% calc(50% - 3px)) }
+.vis--costura .vis__marco{ clip-path:inset(-60px calc(50% - 3px)); transition:clip-path .35s var(--abre) }
+.vis--abre .vis__marco{ clip-path:inset(-60px -4px); transition:clip-path .5s var(--abre) }
+
+/* Mientras está cerrado, ni obra ni panel ni barra: por la rendija del
+   centro asomaría una tira del robot. Ni la cabecera, que entra con la
+   costura. */
+.vis--cerrado :is(.vis__escena, .vis__der, .vis__barra, .vis__led, .vis__scan, .vis__esq),
+.vis--costura :is(.vis__escena, .vis__der, .vis__barra, .vis__led, .vis__scan, .vis__esq){ opacity:0 }
+.vis--cerrado :is(.vis__rotulo, .vis__titulo){ opacity:0 }
+.vis--costura .vis__rotulo{ animation:vis-sube .45s var(--abre) both }
+.vis--costura .vis__titulo{ animation:vis-sube .45s var(--abre) .06s both }
+@keyframes vis-sube{
+  from{ opacity:0; transform:translateY(14px) }
+  to  { opacity:1; transform:none }
+}
+
+/* ---- La costura: dos líneas LED que nacen juntas en el centro ---- */
+/* Siempre en el árbol y SIN recorte: es lo que vigila el JS. El marco no
+   sirve, porque Chrome cuenta su propio clip-path al medir la intersección
+   y, cerrado, lo ve con área cero. */
+.vis__costura{ position:absolute; z-index:4; pointer-events:none }
+.vis--abierto .vis__costura{ display:none }
+.vis__costura b{
+  position:absolute; top:0; bottom:0; left:50%;
+  width:2px; margin-left:-1px;
+  background:linear-gradient(to bottom, transparent, #FFD2A0 12%, #FFE6CC 50%, #FFD2A0 88%, transparent);
+  box-shadow:0 0 8px 1px rgb(255 138 43 / .85), 0 0 24px 3px rgb(255 138 43 / .4);
+  transform:scaleY(0);
+}
+.vis--costura .vis__costura b{
+  transform:scaleY(1);
+  transition:transform .35s var(--abre);
+  animation:vis-late 1.1s ease-in-out .35s infinite alternate;
+}
+@keyframes vis-late{ from{ opacity:1 } to{ opacity:.45 } }
+.vis--abre .vis__costura b{
+  transform:scaleY(1);
+  opacity:0;
+  transition:translate .5s var(--abre), opacity .3s linear .45s;
+}
+.vis--abre .vis__costura b:first-child{ translate:calc(var(--mw) / -2) 0 }
+.vis--abre .vis__costura b:last-child { translate:calc(var(--mw) / 2) 0 }
+
+/* ---- Las esquinas: nacen en el centro y viajan con los bordes ---- */
+.vis__esq{ --ex:calc(var(--mw, 0px) / 2 - 17px) }
+.vis--cerrado .vis__esq--ni, .vis--costura .vis__esq--ni,
+.vis--cerrado .vis__esq--si, .vis--costura .vis__esq--si{ translate:var(--ex) 0 }
+.vis--cerrado .vis__esq--nd, .vis--costura .vis__esq--nd,
+.vis--cerrado .vis__esq--sd, .vis--costura .vis__esq--sd{ translate:calc(var(--ex) * -1) 0 }
+.vis--abre .vis__esq{ transition:translate .5s var(--abre), opacity .08s linear }
+/* Y al llegar, destellan. */
+.vis--abre .vis__esq::before{
+  content:''; position:absolute; inset:-2px;
+  border-style:solid; border-color:#FFE0BE; border-width:inherit;
+  filter:drop-shadow(0 0 5px rgb(255 138 43 / .95)) drop-shadow(0 0 14px rgb(255 138 43 / .5));
+  animation:vis-llega .5s linear .4s both;
+}
+@keyframes vis-llega{
+  0%  { opacity:0 }
+  20% { opacity:1 }
+  100%{ opacity:0 }
+}
+
+/* ---- El contenido se enciende ---- */
+.vis--abre .vis__escena{ animation:vis-enciende .5s linear .35s both }
+@keyframes vis-enciende{
+  0%  { opacity:0;   filter:brightness(2) }
+  18% { opacity:.75 }
+  28% { opacity:.2 }
+  42% { opacity:.95; filter:brightness(1.4) }
+  100%{ opacity:1;   filter:none }
+}
+.vis--abre .vis__der > *{ animation:vis-sube .4s var(--abre) both; animation-delay:.42s }
+.vis--abre .vis__der > :nth-child(2){ animation-delay:.48s }
+.vis--abre .vis__der > :nth-child(3){ animation-delay:.54s }
+.vis--abre .vis__der > :nth-child(4){ animation-delay:.6s }
+.vis--abre .vis__der > :nth-child(5){ animation-delay:.66s }
+.vis--abre .vis__der > :nth-child(n+6){ animation-delay:.72s }
+/* Los botones: de una vez, sin desplazarse, y arrancando como un tubo. */
+.vis--abre .vis__der > .vis__pases{ animation:none }
+.vis--abre :is(.vis__pases button, .vis__play, .vis__pantalla){ animation:vis-neon .45s linear .45s both }
+@keyframes vis-neon{
+  0%  { opacity:0 }
+  8%  { opacity:1;   filter:brightness(1.8) }
+  18% { opacity:.15 }
+  30% { opacity:1;   filter:brightness(1.5) }
+  40% { opacity:.35 }
+  55% { opacity:1;   filter:brightness(1.25) }
+  100%{ opacity:1;   filter:none }
+}
+.vis--abre .vis__barra{ animation:vis-aparece .3s linear .45s both }
+@keyframes vis-aparece{ from{ opacity:0 } to{ opacity:1 } }
+/* La regla, de izquierda a derecha. Sus números asoman por encima de su
+   caja: de ahí el margen negativo del recorte. */
+.vis--abre .vis__reglas{ animation:vis-regla .5s var(--abre) .5s backwards }
+@keyframes vis-regla{
+  from{ clip-path:inset(-80px 100% -10px -10px) }
+  to  { clip-path:inset(-80px -10px -10px -10px) }
+}
+
+/* ---- Y queda vivo ---- */
+.vis--abre :is(.vis__led, .vis__scan){ transition:opacity .5s linear .9s }
+
+/* =========================================================
+   EL DETALLE DEL BUSTO *(4 dic 2026, Israel)*. En la presentación se
+   pulsa el busto —la zona que enseña su render— y se entra a él, que
+   antes era el acto 05.
+
+   Dos planos en la misma pila: la presentación (`.vis__plano`) y el busto
+   (`.vis__detalle`). Hacen el MISMO movimiento, cada uno en un sentido
+   —la geometría la calcula el JS con los ojos medidos y llega en `--o`
+   (el ancla) y `--t` (el viaje)—, así que la cabeza de uno cae encima de
+   la del otro. El fundido va en el centro del viaje y SOLAPADO: el que
+   llega empieza a aparecer antes de que el que se va empiece a irse, y
+   así no hay instante con la pila vacía. Una curva lenta-rápida-lenta,
+   como un movimiento de cámara; sin rebote. */
+.vis{ --zoom-curva:cubic-bezier(.65, 0, .35, 1) }
+.vis__plano, .vis__detalle{
+  position:absolute; inset:0;
+  transform-origin:var(--o);
+  transition:transform .75s var(--zoom-curva), opacity .28s linear .18s;
+}
+.vis__detalle{
+  opacity:0;
+  transform:var(--t);
+  transition:transform .75s var(--zoom-curva), opacity .28s linear .34s;
+  /* El busto va cortado por la cintura: se disuelve, como en su acto. */
+  -webkit-mask-image:linear-gradient(to bottom, #000 85%, transparent);
+  mask-image:linear-gradient(to bottom, #000 85%, transparent);
+}
+.vis--detalle .vis__plano{
+  opacity:0;
+  transform:var(--t);
+  transition:transform .75s var(--zoom-curva), opacity .28s linear .34s;
+}
+/* Los primeros planos de mano, piernas y pies *(4 dic 2026)* tocan los
+   cuatro bordes —los pies traen el suelo de lado a lado—: se funden los
+   cuatro, desde donde cae su imagen en el cuadro (`--m-*`, del JS). */
+.vis__detalle--bordes{
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent var(--m-t), #000 calc(var(--m-t) + 12%), #000 calc(var(--m-b) - 14%), transparent var(--m-b)),
+    linear-gradient(to right, transparent var(--m-l), #000 calc(var(--m-l) + 10%), #000 calc(var(--m-r) - 10%), transparent var(--m-r));
+  mask-image:
+    linear-gradient(to bottom, transparent var(--m-t), #000 calc(var(--m-t) + 12%), #000 calc(var(--m-b) - 14%), transparent var(--m-b)),
+    linear-gradient(to right, transparent var(--m-l), #000 calc(var(--m-l) + 10%), #000 calc(var(--m-r) - 10%), transparent var(--m-r));
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
+}
+/* Solo el detalle que se abre; los demás se quedan esperando, plegados
+   en su sitio. */
+.vis--detalle .vis__detalle--activo{
+  opacity:1;
+  transform:none;
+  transition:transform .75s var(--zoom-curva), opacity .28s linear .18s;
+}
+
+/* ---- La zona del busto ---- */
+.vis__punto{
+  position:absolute; z-index:2;
+  padding:0; border:0; background:none;
+  cursor:var(--cursor-ampliar);
+  transition:opacity .25s linear .5s;
+}
+/* Se va AL PULSAR, antes de que el plano crezca: si viajara con él, el
+   rótulo saldría casi tres veces más grande. Y vuelve al final. */
+.vis--detalle .vis__punto{ opacity:0; transition:opacity .1s linear }
+/* La mira: cuatro escuadras alrededor del busto, como una selección en
+   el viewport. Con el ratón encima o con foco; en táctil no hay encima,
+   y ahí manda el pulso. */
+.vis__punto-mira{
+  position:absolute; inset:-6px;
+  --l:12px; --c:var(--signal);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) 1.5px,
+    linear-gradient(var(--c), var(--c)) top left / 1.5px var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) 1.5px,
+    linear-gradient(var(--c), var(--c)) top right / 1.5px var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1.5px,
+    linear-gradient(var(--c), var(--c)) bottom left / 1.5px var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1.5px,
+    linear-gradient(var(--c), var(--c)) bottom right / 1.5px var(--l);
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 0 4px rgb(255 138 43 / .6));
+  opacity:0; scale:1.25;
+  transition:opacity .2s linear, scale .3s var(--abre, ease-out);
+}
+.vis__punto:hover .vis__punto-mira,
+.vis__punto:focus-visible .vis__punto-mira{ opacity:1; scale:1 }
+/* El pulso: un punto ámbar a la derecha, a la altura de los hombros. Es lo
+   que dice "aquí se puede entrar" a quien no pase el ratón por encima. */
+.vis__punto-pulso{
+  position:absolute; left:calc(100% + 30px); top:45%;
+  width:7px; height:7px; margin:-3.5px 0 0 -3.5px;
+  border-radius:50%; background:var(--signal);
+  box-shadow:0 0 8px rgb(255 138 43 / .9);
+}
+.vis__punto-pulso::after{
+  content:''; position:absolute; inset:-1px;
+  border-radius:50%; border:1px solid var(--signal);
+  animation:vis-onda 2s cubic-bezier(.2, .6, .35, 1) infinite;
+}
+@keyframes vis-onda{
+  from{ transform:scale(1); opacity:.9 }
+  to  { transform:scale(4.5); opacity:0 }
+}
+.vis__punto-txt{
+  position:absolute; left:calc(100% + 42px); top:45%;
+  translate:0 -50%;
+  white-space:nowrap;
+  font-size:calc(10px * var(--tipo)); letter-spacing:.16em; text-transform:uppercase;
+  color:var(--signal);
+  text-shadow:0 0 10px rgb(10 10 12 / .9);
+  transition:color .2s linear;
+}
+.vis__punto-txt::before{
+  content:''; position:absolute; right:calc(100% + 6px); top:50%;
+  width:0; height:1px; background:var(--signal);
+}
+/* La mano está pegada a la cadera: a su derecha, el rótulo pisaría el
+   cuerpo. Va a la izquierda, en el hueco. */
+.vis__punto--izq .vis__punto-pulso{ left:auto; right:calc(100% + 30px); margin:-3.5px -3.5px 0 0 }
+.vis__punto--izq .vis__punto-txt{ left:auto; right:calc(100% + 42px) }
+.vis__punto:hover .vis__punto-txt, .vis__punto:focus-visible .vis__punto-txt{ color:var(--paper) }
+.vis__punto:focus{ outline:none }
+
+/* ---- Volver ---- */
+/* En la esquina del cristal y FUERA del panel: dentro, empujaba la
+   columna y el visor crecía al entrar. */
+.vis__volver{
+  position:absolute; top:20px; left:24px; z-index:3;
+  display:inline-flex; align-items:center; gap:8px;
+  padding:9px 12px;
+  animation:vis-aparece .3s linear .45s both;
+  border:1px solid var(--signal); background:rgb(255 138 43 / .08);
+  color:var(--signal); cursor:pointer;
+  font-size:calc(11px * var(--tipo)); letter-spacing:.14em; text-transform:uppercase;
+  transition:background .2s linear, color .2s linear;
+}
+.vis__volver:hover, .vis__volver:focus-visible{ background:var(--signal); color:var(--void) }
+.vis__volver[hidden]{ display:none }
+.vis--detalle .vis__escena{ cursor:var(--cursor-reducir) }
+.vis--detalle .visor__cuadro{ cursor:default }
+
+@media (prefers-reduced-motion: reduce){
+  .vis__plano, .vis__detalle{ transition:opacity .2s linear !important; transform:none !important }
+  .vis__punto-pulso::after{ animation:none }
+}
+/* En estrecho, en una línea no cabe a la derecha del busto, y a la
+   izquierda pisaba las cifras de la regla de altura: va a la derecha,
+   en DOS líneas. */
+@media (max-width:960px){
+  .vis__punto-pulso{ left:calc(100% + 16px) }
+  .vis__punto-txt{
+    left:calc(100% + 28px);
+    width:5.5em; white-space:normal; line-height:1.5;
+  }
+  .vis__punto--izq .vis__punto-pulso{ left:auto; right:calc(100% + 16px) }
+  .vis__punto--izq .vis__punto-txt{ left:auto; right:calc(100% + 28px); text-align:right }
+}
+/* Sin ratón no hay "encima": la mira se ve siempre, más tenue. */
+@media (hover:none){
+  .vis__punto-mira{ opacity:.7; scale:1 }
+}
+
+/* =========================================================
+   LA REGLA DE ALTURA *(4 dic 2026, Israel)*. En el hueco a la izquierda
+   del robot de la presentación. La caja va del suelo a la coronilla y su
+   ancho llega hasta el cráneo, para la guía; el eje va en su borde
+   izquierdo y las marcas salen hacia la izquierda, lejos de la obra.
+   Fina y tenue: es escala, no protagonista. */
+/* SEGUNDA VERSIÓN (mismo día): fuera de la imagen, en el hueco, y
+   ESPEJADA —eje a la izquierda, marcas y cifras hacia la obra—. Para
+   que pueda salir, el cuadro de la presentación cambia su `overflow:clip`
+   por un `clip-path` abierto por la izquierda, que se cierra de golpe al
+   entrar al busto (el plano crece 2,76× y tiene que recortarse) y no se
+   reabre hasta que el plano ha vuelto (.75 s). */
+.visor__cuadro--libre:has(> .visor__pila > .vis__plano .vis__altura){
+  overflow:visible;
+  clip-path:inset(-60px 0 0 -100vw);
+  transition:clip-path 0s .75s;
+}
+.vis--detalle .visor__cuadro--libre:has(> .visor__pila > .vis__plano .vis__altura){
+  clip-path:inset(0); transition:none;
+}
+.vis__altura{
+  position:absolute; z-index:1; pointer-events:none;
+  left:var(--x); width:var(--ancho);
+  --tinta:rgb(243 241 236 / .32);
+  /* Vuelve cuando el recorte ya se ha reabierto, no antes: si no, entra
+     cortada por el borde de la imagen y salta a entera a los .75 s. */
+  transition:opacity .3s linear .75s;
+}
+.vis--detalle .vis__altura{ opacity:0; transition:opacity .2s linear }
+/* El eje: ámbar en los extremos, apagándose hacia el centro. */
+.vis__altura-eje{
+  position:absolute; left:0; top:0; bottom:0; width:1px;
+  background:linear-gradient(to bottom, var(--signal), var(--tinta) 18%, var(--tinta) 82%, var(--signal));
+}
+/* La barra de nivel: un hilo de luz junto al eje que sube del suelo. */
+.vis__altura-nivel{
+  position:absolute; left:-5px; top:0; bottom:0; width:3px;
+  background:linear-gradient(to top, rgb(255 138 43 / .55), rgb(255 138 43 / .08) 70%, rgb(255 138 43 / .35));
+  box-shadow:0 0 10px rgb(255 138 43 / .25);
+}
+.vis__altura-marca{
+  position:absolute; left:1px; height:1px; translate:0 50%;
+  background:var(--tinta);
+}
+.vis__altura-marca--cinco{ width:4px; background:rgb(243 241 236 / .18) }
+.vis__altura-marca--diez { width:9px }
+.vis__altura-marca--media{ width:18px; background:rgb(243 241 236 / .7) }
+.vis__altura-marca--punta{ width:24px; background:var(--signal); box-shadow:0 0 6px rgb(255 138 43 / .6) }
+.vis__altura-marca span{
+  position:absolute; left:calc(100% + 8px); top:50%; translate:0 -50%;
+  font-size:calc(10px * var(--tipo)); letter-spacing:.08em;
+  color:var(--paper); opacity:.7;
+}
+/* La guía a la coronilla, con un punto donde toca el cráneo. */
+.vis__altura-guia{
+  position:absolute; left:24px; right:0; top:0; height:0;
+  border-top:1px dashed rgb(255 138 43 / .5);
+}
+.vis__altura-guia::after{
+  content:''; position:absolute; right:-3px; top:-3.5px;
+  width:5px; height:5px; border-radius:50%;
+  background:var(--signal); box-shadow:0 0 8px var(--signal);
+}
+/* Y la del suelo, tenue, hasta los pies. */
+.vis__altura-suelo{
+  position:absolute; left:24px; width:calc(var(--pie) - 24px); bottom:0; height:0;
+  border-top:1px dashed rgb(243 241 236 / .22);
+}
+/* La lectura, encima de la marca de arriba y hacia la obra. */
+.vis__altura-total{
+  position:absolute; left:0; bottom:calc(100% + 10px);
+  display:flex; align-items:baseline; gap:.15em;
+  font-size:calc(18px * var(--tipo)); letter-spacing:.04em; line-height:1;
+  color:var(--signal); white-space:nowrap;
+  text-shadow:0 0 14px rgb(255 138 43 / .45);
+}
+.vis__altura-total small{
+  position:absolute; left:0; bottom:calc(100% + 6px);
+  font-size:calc(9px * var(--tipo)); letter-spacing:.2em;
+  color:var(--mute); text-shadow:none;
+}
+/* "m" de metro, en minúscula: la monoespaciada va en versalitas y una
+   "M" sería mega. */
+.vis__altura-total em{ font-style:normal; font-size:.6em; text-transform:none; opacity:.8 }
+/* En el despliegue del primer visor, la regla se dibuja de abajo arriba. */
+.vis--abre .vis__altura{ animation:vis-mide .7s var(--abre) .5s both }
+@keyframes vis-mide{
+  from{ clip-path:inset(100% -80px 0 -20px) }
+  to  { clip-path:inset(-60px -80px 0 -20px) }
+}
+/* En estrecho no hay hueco: vuelve dentro de la imagen. */
+@media (max-width:960px){
+  .vis__altura{ left:var(--x-e); width:var(--ancho-e) }
+  .vis__altura-suelo{ width:calc(var(--pie-e) - 24px) }
+  /* Encima de la cifra no cabe: la escena recorta por arriba. */
+  .vis__altura-total small{ display:none }
+}
+
+/* =========================================================
+   LA LUPA DE LOS PROPS *(4 dic 2026, Israel)*. El círculo que amplía lo
+   que hay bajo el ratón (`montarLupa`, proyecto.js). Fijo a la ventana y
+   no dentro del cuadro: cerca del borde de la pieza no se recorta. Fondo
+   `--void`, el mismo sobre el que flota la pieza, para que lo transparente
+   se lea igual dentro y fuera. Aro ámbar como el de la lupa del cursor;
+   una cruz fina marca el punto exacto, y abajo, la ampliación. */
+.con-lupa, .con-lupa *{ cursor:var(--cursor-ampliar) }
+.lupa-activa, .lupa-activa *{ cursor:none }
+.lupa-circulo{
+  position:fixed; left:0; top:0; z-index:60;
+  width:clamp(180px, 15vw, 280px); aspect-ratio:1;
+  border-radius:50%;
+  pointer-events:none;
+  background-color:var(--void); background-repeat:no-repeat;
+  border:1.5px solid var(--signal);
+  box-shadow:
+    0 0 0 1px rgb(10 10 12 / .7),
+    0 0 26px rgb(255 138 43 / .32),
+    0 18px 40px rgb(0 0 0 / .55),
+    inset 0 0 34px rgb(0 0 0 / .55);
+  opacity:0; scale:.82;
+  transition:opacity .16s linear, scale .22s cubic-bezier(.2, .7, .3, 1);
+}
+.lupa-circulo--abierta{ opacity:1; scale:1 }
+.lupa-circulo::before, .lupa-circulo::after{
+  content:''; position:absolute; left:50%; top:50%;
+  background:rgb(255 138 43 / .75);
+  box-shadow:0 0 3px rgb(10 10 12 / .9);
+}
+.lupa-circulo::before{ width:14px; height:1px; margin:-.5px 0 0 -7px }
+.lupa-circulo::after{ width:1px; height:14px; margin:-7px 0 0 -.5px }
+.lupa-circulo__x{
+  position:absolute; left:50%; bottom:10px; translate:-50% 0;
+  padding:2px 6px;
+  background:rgb(10 10 12 / .75);
+  color:var(--signal);
+  font-size:calc(10px * var(--tipo)); letter-spacing:.14em;
+}
+@media (prefers-reduced-motion: reduce){
+  .lupa-circulo{ transition:opacity .16s linear; scale:1 }
+}
